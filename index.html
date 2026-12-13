@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TableBook</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --text: #1f1f1f;
+      --muted: #555555;
+      --border: #dddddd;
+      --button-bg: #f0f0f0;
+    }
+
+    body.dark {
+      --bg: #1a1a1a;
+      --text: #f2f2f2;
+      --muted: #b5b5b5;
+      --border: #3a3a3a;
+      --button-bg: #2c2c2c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 24px 20px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    button {
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      padding: 8px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--button-bg);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    h1 {
+      font-size: 32px;
+      line-height: 1.3;
+      margin: 40px 0 12px;
+    }
+
+    .lead {
+      font-size: 18px;
+      color: var(--muted);
+      margin: 0 0 32px;
+    }
+
+    h2 {
+      font-size: 22px;
+      margin: 32px 0 12px;
+    }
+
+    ul, ol {
+      padding-left: 24px;
+    }
+
+    li {
+      margin-bottom: 8px;
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body class="dark">
+  <div class="container">
+    <header>
+      <div class="logo">TableBook</div>
+      <button id="theme-toggle" type="button">Փոխել թեման</button>
+    </header>
+
+    <main>
+      <h1>Սեղանի ամրագրում փոքր սրճարանների համար</h1>
+      <p class="lead">Պարզ և արագ ամրագրումներ՝ առանց հեռախոսազանգերի և թղթե տետրի</p>
+
+      <section>
+        <h2>Ում համար է</h2>
+        <ul>
+          <li>Սրճարանների և փոքր ռեստորանների տերերի համար</li>
+          <li>Հյուրերի համար, ովքեր ուզում են արագ ամրագրել սեղան</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Ինչպես է աշխատում</h2>
+        <ol>
+          <li>Հյուրն ընտրում է օրը, ժամը և հյուրերի քանակը։</li>
+          <li>Սրճարանը տեսնում է նոր ամրագրումը և հաստատում է այն։</li>
+          <li>Հյուրը ստանում է հաստատման հաղորդագրություն։</li>
+        </ol>
+      </section>
+    </main>
+
+    <footer>© 2026 TableBook</footer>
+  </div>
+
+  <script>
+    // Կոճակը սեղմելիս փոխում ենք էջի թեման մուգի և բացի միջև (սկզբում՝ մուգ)
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      document.body.classList.toggle('dark');
+    });
+  </script>
+</body>
+</html>
