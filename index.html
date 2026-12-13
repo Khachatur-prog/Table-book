@@ -89,6 +89,31 @@
       margin-bottom: 8px;
     }
 
+    .features-summary {
+      color: var(--muted);
+      margin: 0 0 12px;
+    }
+
+    .features {
+      list-style: none;
+      padding-left: 0;
+    }
+
+    .features li {
+      display: flex;
+      gap: 10px;
+    }
+
+    .features .mark {
+      width: 1.2em;
+      flex-shrink: 0;
+      font-weight: bold;
+    }
+
+    .features .desc {
+      color: var(--muted);
+    }
+
     footer {
       margin-top: 48px;
       padding-top: 16px;
@@ -126,6 +151,12 @@
           <li>Հյուրը ստանում է հաստատման հաղորդագրություն։</li>
         </ol>
       </section>
+
+      <section>
+        <h2>Իմ նախագծի հնարավորությունները</h2>
+        <p class="features-summary" id="features-summary"></p>
+        <ul class="features" id="features-list"></ul>
+      </section>
     </main>
 
     <footer>© 2026 TableBook</footer>
@@ -136,6 +167,45 @@
     document.getElementById('theme-toggle').addEventListener('click', function () {
       document.body.classList.toggle('dark');
     });
+
+    // Նախագծի հնարավորությունների ցուցակը (օրինակային տվյալներ)
+    const features = [
+      { name: 'Ամրագրման ձև', description: 'Հյուրն ընտրում է օրը, ժամը և հյուրերի քանակը', done: true },
+      { name: 'Ամրագրումների ցուցակ', description: 'Սրճարանը տեսնում է բոլոր նոր ամրագրումները', done: true },
+      { name: 'Ամրագրման հաստատում', description: 'Սրճարանը մեկ սեղմումով հաստատում կամ մերժում է ամրագրումը', done: false },
+      { name: 'Հաղորդագրություն հյուրին', description: 'Հյուրը ստանում է SMS կամ էլ. նամակ հաստատման մասին', done: false },
+      { name: 'Սեղանների քարտեզ', description: 'Սրճարանի դահլիճի սխեման՝ ազատ և զբաղված սեղաններով', done: false }
+    ];
+
+    // Վերադարձնում է պատրաստ հնարավորությունների քանակը
+    function countDone(list) {
+      return list.filter(function (item) { return item.done; }).length;
+    }
+
+    // Կրկնությամբ ստեղծում ենք ցուցակի տարրերը՝ ✓ պատրաստների, ○ մնացածների համար
+    const listEl = document.getElementById('features-list');
+    features.forEach(function (feature) {
+      const li = document.createElement('li');
+
+      const mark = document.createElement('span');
+      mark.className = 'mark';
+      mark.textContent = feature.done ? '✓' : '○';
+
+      const text = document.createElement('span');
+      const name = document.createElement('strong');
+      name.textContent = feature.name;
+      const desc = document.createElement('span');
+      desc.className = 'desc';
+      desc.textContent = ' — ' + feature.description;
+      text.append(name, desc);
+
+      li.append(mark, text);
+      listEl.appendChild(li);
+    });
+
+    // Վերնագրի տակ ցույց ենք տալիս պատրաստ հնարավորությունների հաշվարկը
+    document.getElementById('features-summary').textContent =
+      'Պատրաստ է ' + countDone(features) + ' հնարավորություն ' + features.length + '-ից';
   </script>
 </body>
 </html>
