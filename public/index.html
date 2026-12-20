@@ -61,8 +61,10 @@
 
     header {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
+      gap: 12px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--border);
     }
@@ -70,6 +72,66 @@
     .logo {
       font-size: 22px;
       font-weight: bold;
+    }
+
+    /* ---------- Վերևի աջ մասը՝ թեմա, «Մուտք»/«Գրանցվել» կամ պրոֆիլի պատկերակ ---------- */
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .auth-links {
+      display: flex;
+      gap: 6px;
+    }
+
+    .auth-links a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 6px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .auth-links a:hover {
+      background: var(--button-bg);
+    }
+
+    .auth-links a.register {
+      border: 1px solid var(--border);
+    }
+
+    .avatar {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--selected);
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: bold;
+      text-decoration: none;
+    }
+
+    .avatar:focus-visible,
+    .auth-links a:focus-visible {
+      outline: 2px solid var(--text);
+      outline-offset: 2px;
+    }
+
+    /* hidden ատրիբուտը պետք է գերակայի display: flex-ին */
+    .auth-links[hidden],
+    .avatar[hidden] {
+      display: none;
     }
 
     button {
@@ -431,7 +493,14 @@
   <div class="container">
     <header>
       <div class="logo">TableBook</div>
-      <button id="theme-toggle" type="button">Փոխել թեման</button>
+      <div class="header-actions">
+        <button id="theme-toggle" type="button">Փոխել թեման</button>
+        <nav class="auth-links" id="auth-links" aria-label="Հաշիվ">
+          <a href="/login">Մուտք</a>
+          <a href="/register" class="register">Գրանցվել</a>
+        </nav>
+        <a class="avatar" id="avatar" href="/profile" hidden></a>
+      </div>
     </header>
 
     <main>
@@ -1020,6 +1089,52 @@
     dateInput.min = todayString();
     dateInput.value = todayString();
     renderAll();
+
+    // ================= Վերևի մասը՝ մուտք գործած է օգտատերը, թե ոչ =================
+
+    // Անվան և ազգանվան առաջին տառերը (օրինակ՝ Անի Մկրտչյան → «ԱՄ»)
+    function getInitials(firstName, lastName) {
+      const first = Array.from(firstName || '')[0] || '';
+      const last = Array.from(lastName || '')[0] || '';
+      return (first + last).toLocaleUpperCase('hy');
+    }
+
+    // Սերվերից (GET /api/me) իմանում ենք օգտատիրոջ վիճակը և ցույց տալիս
+    // կա՛մ «Մուտք»/«Գրանցվել» հղումները, կա՛մ պրոֆիլի կլոր պատկերակը
+    function updateAuthHeader() {
+      const authLinks = document.getElementById('auth-links');
+      const avatar = document.getElementById('avatar');
+
+      fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (response) {
+          return response.ok ? response.json() : { loggedIn: false };
+        })
+        .then(function (data) {
+          if (data.loggedIn && data.user) {
+            const fullName = data.user.firstName + ' ' + data.user.lastName;
+            avatar.textContent = getInitials(data.user.firstName, data.user.lastName);
+            avatar.title = fullName;
+            avatar.setAttribute('aria-label', 'Իմ պրոֆիլը՝ ' + fullName);
+            avatar.hidden = false;
+            authLinks.hidden = true;
+          } else {
+            avatar.hidden = true;
+            authLinks.hidden = false;
+          }
+        })
+        .catch(function () {
+          // Սերվերի հետ կապ չկա․ թողնում ենք «Մուտք» և «Գրանցվել» հղումները
+          avatar.hidden = true;
+          authLinks.hidden = false;
+        });
+    }
+
+    updateAuthHeader();
+
+    // «Հետ» կոճակով վերադառնալիս (օր.՝ դուրս գալուց հետո) նորից ստուգում ենք վիճակը
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) updateAuthHeader();
+    });
   </script>
 </body>
 </html>

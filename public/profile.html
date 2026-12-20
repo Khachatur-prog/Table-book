@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Իմ պրոֆիլը — TableBook</title>
+  <link rel="stylesheet" href="/auth.css">
+</head>
+<body class="dark">
+  <div class="container">
+    <header>
+      <a class="logo" href="/">TableBook</a>
+      <button id="theme-toggle" type="button">Փոխել թեման</button>
+    </header>
+
+    <main>
+      <h1>Իմ պրոֆիլը</h1>
+
+      <dl class="profile" id="profile" hidden>
+        <div>
+          <dt>Անուն</dt>
+          <dd id="profile-first-name"></dd>
+        </div>
+        <div>
+          <dt>Ազգանուն</dt>
+          <dd id="profile-last-name"></dd>
+        </div>
+        <div>
+          <dt>Էլ. փոստ</dt>
+          <dd id="profile-email"></dd>
+        </div>
+        <div>
+          <dt>Հեռախոսահամար</dt>
+          <dd id="profile-telephone"></dd>
+        </div>
+      </dl>
+
+      <p class="form-error" id="profile-error" role="alert"></p>
+      <button type="button" class="wide" id="logout-btn">Դուրս գալ</button>
+    </main>
+  </div>
+
+  <script>
+    // Կոճակը սեղմելիս փոխում ենք էջի թեման մուգի և բացի միջև (սկզբում՝ մուգ)
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      document.body.classList.toggle('dark');
+    });
+
+    const profileEl = document.getElementById('profile');
+    const errorEl = document.getElementById('profile-error');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    // Օգտատիրոջ տվյալները վերցնում ենք սերվերից (GET /api/me)։
+    // Եթե մուտք գործած չէ, տեղափոխում ենք «Մուտք» էջ
+    function loadProfile() {
+      fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
+        .then(function (response) {
+          if (!response.ok) throw new Error('bad response');
+          return response.json();
+        })
+        .then(function (data) {
+          if (!data.loggedIn || !data.user) {
+            window.location.replace('/login');
+            return;
+          }
+          document.getElementById('profile-first-name').textContent = data.user.firstName;
+          document.getElementById('profile-last-name').textContent = data.user.lastName;
+          document.getElementById('profile-email').textContent = data.user.email;
+          document.getElementById('profile-telephone').textContent = data.user.telephone;
+          profileEl.hidden = false;
+          errorEl.textContent = '';
+        })
+        .catch(function () {
+          errorEl.textContent = 'Չհաջողվեց բեռնել տվյալները, թարմացրեք էջը։';
+        });
+    }
+
+    loadProfile();
+
+    // «Հետ» կոճակով վերադառնալիս (օր.՝ դուրս գալուց հետո) նորից ստուգում ենք սերվերում
+    window.addEventListener('pageshow', function (event) {
+      if (event.persisted) loadProfile();
+    });
+
+    // «Դուրս գալ»․ սերվերում ավարտում ենք սեսիան և անցնում գլխավոր էջ
+    logoutBtn.addEventListener('click', function () {
+      logoutBtn.disabled = true;
+      fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
+        .then(function (response) {
+          if (!response.ok) throw new Error('bad response');
+          window.location.replace('/');
+        })
+        .catch(function () {
+          errorEl.textContent = 'Չհաջողվեց դուրս գալ, փորձեք նորից։';
+          logoutBtn.disabled = false;
+        });
+    });
+  </script>
+</body>
+</html>

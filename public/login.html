@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Մուտք — TableBook</title>
+  <link rel="stylesheet" href="/auth.css">
+</head>
+<body class="dark">
+  <div class="container">
+    <header>
+      <a class="logo" href="/">TableBook</a>
+      <button id="theme-toggle" type="button">Փոխել թեման</button>
+    </header>
+
+    <main>
+      <h1>Մուտք</h1>
+
+      <form id="login-form" novalidate>
+        <div class="field">
+          <label for="email">Էլ. փոստ</label>
+          <input id="email" name="email" type="email" maxlength="254" autocomplete="email" inputmode="email" aria-describedby="email-error" required>
+          <p class="field-error" id="email-error" aria-live="polite"></p>
+        </div>
+
+        <div class="field">
+          <label for="password">Գաղտնաբառ</label>
+          <input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" aria-describedby="password-error form-error" required>
+          <p class="field-error" id="password-error" aria-live="polite"></p>
+          <p class="form-error" id="form-error" role="alert"></p>
+        </div>
+
+        <button type="submit" class="primary" id="submit-btn">Մուտք</button>
+      </form>
+
+      <p class="switch">Հաշիվ չունե՞ք։ <a href="/register">Գրանցվել</a></p>
+    </main>
+  </div>
+
+  <script>
+    // Կոճակը սեղմելիս փոխում ենք էջի թեման մուգի և բացի միջև (սկզբում՝ մուգ)
+    document.getElementById('theme-toggle').addEventListener('click', function () {
+      document.body.classList.toggle('dark');
+    });
+
+    const FIELDS = ['email', 'password'];
+    const form = document.getElementById('login-form');
+    const submitBtn = document.getElementById('submit-btn');
+    const formError = document.getElementById('form-error');
+
+    // Յուրաքանչյուր սխալը ցույց է տալիս իր տեղում և կուրսորը տանում առաջին սխալ դաշտին
+    function showErrors(errors) {
+      FIELDS.forEach(function (name) {
+        const input = document.getElementById(name);
+        const message = errors[name] || '';
+        document.getElementById(name + '-error').textContent = message;
+        if (message) {
+          input.setAttribute('aria-invalid', 'true');
+        } else {
+          input.removeAttribute('aria-invalid');
+        }
+      });
+      formError.textContent = errors.form || '';
+
+      const firstInvalid = FIELDS.find(function (name) { return errors[name]; });
+      if (firstInvalid) document.getElementById(firstInvalid).focus();
+    }
+
+    // Դաշտը խմբագրելիս սխալները թաքցնում ենք
+    FIELDS.forEach(function (name) {
+      document.getElementById(name).addEventListener('input', function () {
+        this.removeAttribute('aria-invalid');
+        document.getElementById(name + '-error').textContent = '';
+        formError.textContent = '';
+      });
+    });
+
+    // Ձևն ուղարկելիս՝ ստուգում, ապա հարցում սերվերին
+    form.addEventListener('submit', async function (event) {
+      event.preventDefault();
+
+      const data = {
+        email: form.email.value.trim(),
+        password: form.password.value
+      };
+
+      // Էջում ստուգում ենք միայն էլ. փոստի տեսքը․ գաղտնաբառը ստուգում է սերվերը
+      if (data.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
+        showErrors({ email: 'Գրեք ճիշտ էլ. փոստ' });
+        return;
+      }
+
+      showErrors({});
+      submitBtn.disabled = true;
+
+      try {
+        const response = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify(data)
+        });
+
+        // Հաջող մուտքից հետո անցնում ենք գլխավոր էջ
+        if (response.ok) {
+          window.location.href = '/';
+          return;
+        }
+
+        const result = await response.json().catch(function () { return {}; });
+        showErrors(result.errors || { form: 'Ինչ-որ բան սխալ գնաց, փորձեք նորից։' });
+        if (result.errors && result.errors.form) {
+          form.password.value = '';
+          form.password.focus();
+        }
+      } catch (err) {
+        showErrors({ form: 'Սերվերի հետ կապ չկա, փորձեք նորից։' });
+      }
+
+      submitBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>
