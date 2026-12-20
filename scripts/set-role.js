@@ -2,6 +2,7 @@
 
 // Օգտատիրոջ դերի փոփոխություն հրամանի տողից։
 // Օգտագործում․  npm run set-role -- name@example.com admin
+//               npm run set-role -- name@example.com owner
 //               npm run set-role -- name@example.com user
 // Ադմինիստրատոր կարող է նշանակել միայն նա, ով մուտք ունի այս համակարգչին և նախագծի թղթապանակին։
 
@@ -15,13 +16,14 @@ try {
 
 const { openDatabase } = require('../db/database');
 
-const ROLE_NAMES = { admin: 'ադմինիստրատոր', user: 'սովորական օգտատեր' };
+const ROLE_NAMES = { admin: 'ադմինիստրատոր', owner: 'ռեստորանի տեր', user: 'սովորական օգտատեր' };
 
 const email = String(process.argv[2] || '').trim().toLowerCase();
 const role = String(process.argv[3] || '').trim();
 
 if (!email || !ROLE_NAMES[role]) {
   console.error('Օգտագործում․ npm run set-role -- name@example.com admin');
+  console.error('             npm run set-role -- name@example.com owner');
   console.error('             npm run set-role -- name@example.com user');
   process.exit(1);
 }

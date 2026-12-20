@@ -1,124 +1,61 @@
 <!DOCTYPE html>
-<html lang="hy">
+<html lang="hy" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Մուտք — TableBook</title>
-  <link rel="stylesheet" href="/auth.css">
+  <script>
+    try { document.documentElement.setAttribute('data-theme', localStorage.getItem('tb-theme') === 'light' ? 'light' : 'dark'); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&family=Noto+Sans+Armenian:wght@300;400;500;600&family=Noto+Serif+Armenian:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/css/main.css">
 </head>
-<body class="dark">
-  <div class="container">
-    <header>
-      <a class="logo" href="/">TableBook</a>
-      <button id="theme-toggle" type="button">Փոխել թեման</button>
-    </header>
+<body>
+  <main class="auth">
+    <section class="auth-art" aria-hidden="true">
+      <a class="logo" href="/" tabindex="-1"><span class="logo-mark">T</span><span>Table<span class="light">Book</span></span></a>
+      <svg class="hero-rings" viewBox="0 0 760 760">
+        <circle cx="380" cy="380" r="370"/>
+        <circle cx="380" cy="380" r="290"/>
+        <circle cx="380" cy="380" r="210"/>
+      </svg>
+      <blockquote class="fade-up" style="--delay: 0.3s">Լավագույն երեկոները սկսվում են <em>ճիշտ սեղանից</em>։</blockquote>
+    </section>
 
-    <main>
-      <h1>Մուտք</h1>
+    <section class="auth-panel">
+      <div id="theme-slot"></div>
+      <form class="auth-form fade-up" id="auth-form" data-kind="login" style="--delay: 0.1s" novalidate>
+        <a class="back-link" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          Գլխավոր էջ
+        </a>
+        <div>
+          <h1 class="title">Բարի <em>վերադարձ</em></h1>
+          <p class="muted">Մուտք գործեք՝ ամրագրելու և ձեր ամրագրումները կառավարելու համար։</p>
+        </div>
 
-      <form id="login-form" novalidate>
         <div class="field">
           <label for="email">Էլ. փոստ</label>
-          <input id="email" name="email" type="email" maxlength="254" autocomplete="email" inputmode="email" aria-describedby="email-error" required>
+          <input class="input" id="email" name="email" type="email" maxlength="254" autocomplete="email" inputmode="email" aria-describedby="email-error" required>
           <p class="field-error" id="email-error" aria-live="polite"></p>
         </div>
 
         <div class="field">
           <label for="password">Գաղտնաբառ</label>
-          <input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" aria-describedby="password-error form-error" required>
+          <input class="input" id="password" name="password" type="password" maxlength="128" autocomplete="current-password" aria-describedby="password-error" required>
           <p class="field-error" id="password-error" aria-live="polite"></p>
-          <p class="form-error" id="form-error" role="alert"></p>
         </div>
 
-        <button type="submit" class="primary" id="submit-btn">Մուտք</button>
+        <p class="form-error" id="form-error" role="alert"></p>
+        <button type="submit" class="btn btn-gold btn-block" id="submit-btn">Մուտք</button>
+        <p class="auth-switch">Դեռ հաշիվ չունե՞ք։ <a href="/register" id="switch-link">Գրանցվել</a></p>
       </form>
+    </section>
+  </main>
 
-      <p class="switch">Հաշիվ չունե՞ք։ <a href="/register">Գրանցվել</a></p>
-    </main>
-  </div>
-
-  <script>
-    // Կոճակը սեղմելիս փոխում ենք էջի թեման մուգի և բացի միջև (սկզբում՝ մուգ)
-    document.getElementById('theme-toggle').addEventListener('click', function () {
-      document.body.classList.toggle('dark');
-    });
-
-    const FIELDS = ['email', 'password'];
-    const form = document.getElementById('login-form');
-    const submitBtn = document.getElementById('submit-btn');
-    const formError = document.getElementById('form-error');
-
-    // Յուրաքանչյուր սխալը ցույց է տալիս իր տեղում և կուրսորը տանում առաջին սխալ դաշտին
-    function showErrors(errors) {
-      FIELDS.forEach(function (name) {
-        const input = document.getElementById(name);
-        const message = errors[name] || '';
-        document.getElementById(name + '-error').textContent = message;
-        if (message) {
-          input.setAttribute('aria-invalid', 'true');
-        } else {
-          input.removeAttribute('aria-invalid');
-        }
-      });
-      formError.textContent = errors.form || '';
-
-      const firstInvalid = FIELDS.find(function (name) { return errors[name]; });
-      if (firstInvalid) document.getElementById(firstInvalid).focus();
-    }
-
-    // Դաշտը խմբագրելիս սխալները թաքցնում ենք
-    FIELDS.forEach(function (name) {
-      document.getElementById(name).addEventListener('input', function () {
-        this.removeAttribute('aria-invalid');
-        document.getElementById(name + '-error').textContent = '';
-        formError.textContent = '';
-      });
-    });
-
-    // Ձևն ուղարկելիս՝ ստուգում, ապա հարցում սերվերին
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault();
-
-      const data = {
-        email: form.email.value.trim(),
-        password: form.password.value
-      };
-
-      // Էջում ստուգում ենք միայն էլ. փոստի տեսքը․ գաղտնաբառը ստուգում է սերվերը
-      if (data.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
-        showErrors({ email: 'Գրեք ճիշտ էլ. փոստ' });
-        return;
-      }
-
-      showErrors({});
-      submitBtn.disabled = true;
-
-      try {
-        const response = await fetch('/api/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify(data)
-        });
-
-        // Հաջող մուտքից հետո անցնում ենք գլխավոր էջ
-        if (response.ok) {
-          window.location.href = '/';
-          return;
-        }
-
-        const result = await response.json().catch(function () { return {}; });
-        showErrors(result.errors || { form: 'Ինչ-որ բան սխալ գնաց, փորձեք նորից։' });
-        if (result.errors && result.errors.form) {
-          form.password.value = '';
-          form.password.focus();
-        }
-      } catch (err) {
-        showErrors({ form: 'Սերվերի հետ կապ չկա, փորձեք նորից։' });
-      }
-
-      submitBtn.disabled = false;
-    });
-  </script>
+  <script src="/js/core.js"></script>
+  <script src="/js/auth.js"></script>
 </body>
 </html>

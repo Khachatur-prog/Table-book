@@ -1,1526 +1,178 @@
 <!DOCTYPE html>
-<html lang="hy">
+<html lang="hy" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TableBook</title>
-  <style>
-    :root {
-      --bg: #ffffff;
-      --text: #1f1f1f;
-      --muted: #555555;
-      --done: #1a7f37;
-      --border: #dddddd;
-      --button-bg: #f0f0f0;
-      /* Ամրագրման բաժնի գույները (բաց թեմա) */
-      --input-bg: #ffffff;
-      --free: #2e8b47;
-      --busy: #c93c3c;
-      --selected: #2f6fdb;
-      --info-bg: #eef2f8;
-      --ok-bg: #e6f4ea;
-      --ok-text: #1a7f37;
-      --err-bg: #fbe9e9;
-      --err-text: #b42318;
-      --link: #2f6fdb;
-    }
-
-    body.dark {
-      --bg: #1a1a1a;
-      --text: #f2f2f2;
-      --muted: #b5b5b5;
-      --done: #3fb950;
-      --border: #3a3a3a;
-      --button-bg: #2c2c2c;
-      /* Ամրագրման բաժնի գույները (մուգ թեմա) */
-      --input-bg: #242424;
-      --info-bg: #1f2633;
-      --ok-bg: #16301e;
-      --ok-text: #5fd17a;
-      --err-bg: #3a1a1a;
-      --err-text: #ff7b72;
-      --link: #7aa7ff;
-    }
-
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      transition: background 0.2s, color 0.2s;
-    }
-
-    .container {
-      max-width: 720px;
-      margin: 0 auto;
-      padding: 24px 20px;
-    }
-
-    header {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding-bottom: 16px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    .logo {
-      font-size: 22px;
-      font-weight: bold;
-    }
-
-    /* ---------- Վերևի աջ մասը՝ թեմա, «Մուտք»/«Գրանցվել» կամ պրոֆիլի պատկերակ ---------- */
-    .header-actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-left: auto;
-    }
-
-    .auth-links {
-      display: flex;
-      gap: 6px;
-    }
-
-    .auth-links a {
-      display: inline-flex;
-      align-items: center;
-      min-height: 44px;
-      padding: 0 12px;
-      border-radius: 6px;
-      color: var(--text);
-      text-decoration: none;
-    }
-
-    .auth-links a:hover {
-      background: var(--button-bg);
-    }
-
-    .auth-links a.register {
-      border: 1px solid var(--border);
-    }
-
-    .avatar {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: var(--selected);
-      color: #ffffff;
-      font-size: 16px;
-      font-weight: bold;
-      text-decoration: none;
-    }
-
-    .avatar:focus-visible,
-    .auth-links a:focus-visible {
-      outline: 2px solid var(--text);
-      outline-offset: 2px;
-    }
-
-    /* hidden ատրիբուտը պետք է գերակայի display: flex-ին */
-    .auth-links[hidden],
-    .avatar[hidden] {
-      display: none;
-    }
-
-    button {
-      font-family: Arial, sans-serif;
-      font-size: 14px;
-      padding: 8px 14px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--button-bg);
-      color: var(--text);
-      cursor: pointer;
-    }
-
-    button:disabled {
-      cursor: not-allowed;
-      opacity: 0.45;
-    }
-
-    h1 {
-      font-size: 32px;
-      line-height: 1.3;
-      margin: 40px 0 12px;
-    }
-
-    .lead {
-      font-size: 18px;
-      color: var(--muted);
-      margin: 0 0 32px;
-    }
-
-    h2 {
-      font-size: 22px;
-      margin: 32px 0 12px;
-    }
-
-    ul, ol {
-      padding-left: 24px;
-    }
-
-    li {
-      margin-bottom: 8px;
-    }
-
-    /* ---------- Ամրագրման ձև ---------- */
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px 16px;
-    }
-
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .field label {
-      font-size: 14px;
-      color: var(--muted);
-    }
-
-    .field input,
-    .field select {
-      width: 100%;
-      font-family: Arial, sans-serif;
-      font-size: 15px;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--input-bg);
-      color: var(--text);
-      color-scheme: light;
-    }
-
-    body.dark .field input,
-    body.dark .field select {
-      color-scheme: dark;
-    }
-
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 16px;
-      font-size: 14px;
-      color: var(--muted);
-      margin: 20px 0 8px;
-    }
-
-    .legend .dot {
-      display: inline-block;
-      width: 12px;
-      height: 12px;
-      border-radius: 3px;
-      margin-right: 6px;
-      vertical-align: -1px;
-    }
-
-    /* ---------- Սեղանների ցանց ---------- */
-    .tables {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 10px;
-    }
-
-    .table-btn {
-      padding: 10px 4px;
-      border: 2px solid transparent;
-      color: #ffffff;
-      text-align: center;
-      line-height: 1.3;
-    }
-
-    .table-btn .num {
-      display: block;
-      font-weight: bold;
-      font-size: 15px;
-    }
-
-    .table-btn .cap {
-      font-size: 12px;
-    }
-
-    .table-btn.free { background: var(--free); }
-    .table-btn.busy { background: var(--busy); }
-    .table-btn.selected { background: var(--selected); border-color: var(--text); }
-    .table-btn.small { background: var(--free); }
-    .table-btn.waiting { background: var(--button-bg); color: var(--muted); border-color: var(--border); }
-
-    /* Զբաղված սեղանը պետք է մնա պարզ կարմիր, ոչ թե գունաթափ */
-    .table-btn.busy:disabled { opacity: 1; }
-
-    .hint {
-      font-size: 14px;
-      color: var(--muted);
-      margin: 8px 0 0;
-    }
-
-    .primary {
-      margin-top: 12px;
-      padding: 10px 20px;
-      font-size: 15px;
-      background: var(--selected);
-      border-color: var(--selected);
-      color: #ffffff;
-    }
-
-    .error {
-      color: var(--err-text);
-      font-size: 14px;
-      margin: 10px 0 0;
-    }
-
-    .error:empty {
-      display: none;
-    }
-
-    /* ---------- Հաղորդագրություն հյուրին ---------- */
-    .message {
-      margin-top: 16px;
-      padding: 12px 14px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--info-bg);
-    }
-
-    .message strong {
-      display: block;
-    }
-
-    .message .details {
-      font-size: 14px;
-    }
-
-    .message.confirmed {
-      background: var(--ok-bg);
-      color: var(--ok-text);
-      border-color: var(--ok-text);
-    }
-
-    .message.rejected {
-      background: var(--err-bg);
-      color: var(--err-text);
-      border-color: var(--err-text);
-    }
-
-    /* ---------- Սրճարանի վահանակ ---------- */
-    .stats {
-      color: var(--muted);
-      font-size: 14px;
-      margin: 0 0 12px;
-    }
-
-    .table-wrap {
-      overflow-x: auto;
-    }
-
-    .bookings {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 14px;
-    }
-
-    .bookings th,
-    .bookings td {
-      padding: 8px 5px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-      vertical-align: middle;
-    }
-
-    /* Հեռախոսահամարը և ամսաթիվը չեն բաժանվում երկու տողի */
-    .bookings td.nowrap {
-      white-space: nowrap;
-    }
-
-    .bookings th {
-      color: var(--muted);
-      font-weight: normal;
-      white-space: nowrap;
-    }
-
-    .status {
-      display: inline-block;
-      padding: 1px 8px;
-      border: 1px solid currentColor;
-      border-radius: 10px;
-      font-size: 12px;
-      white-space: nowrap;
-    }
-
-    .status.pending { color: var(--muted); }
-    .status.confirmed { color: var(--ok-text); }
-    .status.rejected { color: var(--err-text); }
-    .status.cancelled { color: var(--muted); border-style: dashed; }
-
-    /* ---------- Մուտքի հուշում, ձևի կոճակներ, որոնում և ֆիլտրեր ---------- */
-    .notice {
-      margin: 0 0 16px;
-      padding: 10px 14px;
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      background: var(--info-bg);
-    }
-
-    .notice a {
-      color: var(--link);
-    }
-
-    .notice[hidden],
-    section[hidden] {
-      display: none;
-    }
-
-    .form-buttons {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0 8px;
-    }
-
-    .secondary {
-      margin-top: 12px;
-      padding: 10px 20px;
-      font-size: 15px;
-    }
-
-    .filters {
-      display: grid;
-      grid-template-columns: 2fr 1fr 1fr auto;
-      gap: 10px 12px;
-      align-items: end;
-      margin: 0 0 12px;
-    }
-
-    .filters button {
-      min-height: 38px;
-    }
-
-    /* Ադմինիստրատորի վահանակում՝ որ հաշվից է արված ամրագրումը։
-       Համակարգչում այն երևում է անվան վրա մկնիկը պահելիս, իսկ հեռախոսի քարտերում՝ անվան տակ */
-    .owner {
-      display: none;
-      font-size: 12px;
-      color: var(--muted);
-      overflow-wrap: anywhere;
-    }
-
-    .message.cancelled {
-      color: var(--muted);
-    }
-
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
-
-    .actions button {
-      padding: 4px 8px;
-      font-size: 13px;
-    }
-
-    .btn-confirm { color: var(--ok-text); }
-    .btn-reject { color: var(--err-text); }
-
-    .empty {
-      color: var(--muted);
-    }
-
-    .features-summary {
-      color: var(--muted);
-      margin: 0 0 12px;
-    }
-
-    .features {
-      list-style: none;
-      padding-left: 0;
-    }
-
-    .features li {
-      display: flex;
-      gap: 10px;
-    }
-
-    .features .mark {
-      width: 1.2em;
-      flex-shrink: 0;
-      font-weight: bold;
-    }
-
-    /* Պատրաստ հնարավորության ✓-ը կանաչ է */
-    .features .mark.done {
-      color: var(--done);
-    }
-
-    .features .desc {
-      color: var(--muted);
-    }
-
-    footer {
-      margin-top: 48px;
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 14px;
-      text-align: center;
-    }
-
-    /* ---------- Հեռախոսների համար ---------- */
-    @media (max-width: 640px) {
-      .container {
-        padding: 16px 14px;
-      }
-
-      h1 {
-        font-size: 26px;
-        margin-top: 28px;
-      }
-
-      .form-grid {
-        grid-template-columns: 1fr;
-      }
-
-      .tables {
-        grid-template-columns: repeat(3, 1fr);
-      }
-
-      .primary,
-      .secondary {
-        width: 100%;
-        min-height: 44px;
-      }
-
-      .filters {
-        grid-template-columns: 1fr;
-      }
-
-      .filters button {
-        min-height: 44px;
-      }
-
-      .actions button {
-        min-height: 36px;
-      }
-
-      .owner {
-        display: block;
-      }
-
-      /* Աղյուսակի տողերը դառնում են քարտեր */
-      .bookings thead {
-        display: none;
-      }
-
-      .bookings,
-      .bookings tbody,
-      .bookings tr,
-      .bookings td {
-        display: block;
-        width: 100%;
-      }
-
-      .bookings tr {
-        border: 1px solid var(--border);
-        border-radius: 8px;
-        padding: 6px 12px;
-        margin-bottom: 12px;
-      }
-
-      .bookings td {
-        display: flex;
-        justify-content: space-between;
-        gap: 12px;
-        border-bottom: none;
-        padding: 4px 0;
-      }
-
-      .bookings td::before {
-        content: attr(data-label);
-        color: var(--muted);
-      }
-
-      .bookings td.actions-cell::before {
-        content: none;
-      }
-
-      .bookings td.actions-cell {
-        padding-top: 8px;
-      }
-    }
-  </style>
+  <title>TableBook — սեղանի ամրագրում նրբաճաշակ ռեստորաններում</title>
+  <meta name="description" content="Ընտրեք ռեստորանը, տեսեք սրահի սխեման և ամրագրեք ձեր սեղանը մի քանի վայրկյանում։">
+  <script>
+    // Թեման կիրառում ենք դեռ էջը նկարվելուց առաջ, որ գույները չթարթեն
+    try { document.documentElement.setAttribute('data-theme', localStorage.getItem('tb-theme') === 'light' ? 'light' : 'dark'); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&family=Noto+Sans+Armenian:wght@300;400;500;600&family=Noto+Serif+Armenian:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/css/main.css">
 </head>
-<body class="dark">
-  <div class="container">
-    <header>
-      <div class="logo">TableBook</div>
-      <div class="header-actions">
-        <button id="theme-toggle" type="button">Փոխել թեման</button>
-        <nav class="auth-links" id="auth-links" aria-label="Հաշիվ">
-          <a href="/login">Մուտք</a>
-          <a href="/register" class="register">Գրանցվել</a>
-        </nav>
-        <a class="avatar" id="avatar" href="/profile" hidden></a>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main>
+    <!-- ================= Hero ================= -->
+    <section class="hero">
+      <div class="hero-bg" aria-hidden="true"></div>
+      <svg class="hero-rings" viewBox="0 0 760 760" aria-hidden="true">
+        <circle cx="380" cy="380" r="370"/>
+        <circle cx="380" cy="380" r="290"/>
+        <circle cx="380" cy="380" r="210"/>
+        <g class="orbit"><circle cx="380" cy="10" r="4"/></g>
+      </svg>
+
+      <div class="container">
+        <div class="hero-content">
+          <span class="eyebrow fade-up" style="--delay: 0.05s">Fine dining · Հայաստան</span>
+          <h1 class="display" id="hero-title">Սեղանը, որը <em>սպասում է</em> ձեզ</h1>
+          <p class="lead fade-up" style="--delay: 0.75s">
+            Ընտրեք ռեստորանը, տեսեք սրահը այնպես, ինչպես այն իրականում է, և ամրագրեք ձեր սեղանը
+            մի քանի վայրկյանում՝ առանց զանգերի և սպասման։
+          </p>
+          <div class="hero-cta fade-up" style="--delay: 0.9s">
+            <a class="btn btn-gold" href="#restaurants">Գտնել ռեստորան</a>
+            <a class="btn" href="#how">Ինչպես է աշխատում</a>
+          </div>
+          <div class="hero-stats fade-up" style="--delay: 1.05s">
+            <div><strong id="stat-restaurants">—</strong><span>Ռեստորան</span></div>
+            <div><strong id="stat-cities">—</strong><span>Քաղաք</span></div>
+            <div><strong id="stat-tables">—</strong><span>Սեղան</span></div>
+          </div>
+        </div>
       </div>
-    </header>
+      <span class="scroll-cue" aria-hidden="true"></span>
+    </section>
 
-    <main>
-      <h1>Սեղանի ամրագրում փոքր սրճարանների համար</h1>
-      <p class="lead">Պարզ և արագ ամրագրումներ՝ առանց հեռախոսազանգերի և թղթե տետրի</p>
+    <!-- ================= Ինչպես է աշխատում ================= -->
+    <section class="section alt" id="how">
+      <div class="container">
+        <div class="section-head">
+          <div data-reveal>
+            <span class="eyebrow">Երեք քայլ</span>
+            <h2 class="title">Ինչպես է <em>աշխատում</em></h2>
+          </div>
+          <p class="lead" data-reveal style="--delay: 0.1s">Ամեն ինչ՝ մի քանի հպումով, հստակ և թափանցիկ։</p>
+        </div>
+        <div class="steps">
+          <article class="step" data-reveal style="--delay: 0.05s">
+            <div class="step-num">i.</div>
+            <h3>Ընտրեք ռեստորանը</h3>
+            <p>Ֆիլտրեք ըստ խոհանոցի, թաղամասի, գնի և ազատ սեղանների՝ ձեր ցանկալի օրը և ժամին։</p>
+          </article>
+          <article class="step" data-reveal style="--delay: 0.15s">
+            <div class="step-num">ii.</div>
+            <h3>Ընտրեք սեղանը</h3>
+            <p>Սրահի ինտերակտիվ սխեմայում տեսեք, որ սեղաններն են ազատ, և ընտրեք ձեզ հարմարը։</p>
+          </article>
+          <article class="step" data-reveal style="--delay: 0.25s">
+            <div class="step-num">iii.</div>
+            <h3>Ստացեք հաստատումը</h3>
+            <p>Ռեստորանը հաստատում է ամրագրումը, և դուք տեսնում եք կարգավիճակը ձեր էջում։</p>
+          </article>
+        </div>
+      </div>
+    </section>
 
-      <section>
-        <h2>Ում համար է</h2>
-        <ul>
-          <li>Սրճարանների և փոքր ռեստորանների տերերի համար</li>
-          <li>Հյուրերի համար, ովքեր ուզում են արագ ամրագրել սեղան</li>
-        </ul>
-      </section>
+    <!-- ================= Ռեստորաններ ================= -->
+    <section class="section" id="restaurants">
+      <div class="container">
+        <div class="section-head">
+          <div data-reveal>
+            <span class="eyebrow">Ընտրանի</span>
+            <h2 class="title">Մեր <em>ռեստորանները</em></h2>
+          </div>
+        </div>
 
-      <section>
-        <h2>Ինչպես է աշխատում</h2>
-        <ol>
-          <li>Հյուրն ընտրում է օրը, ժամը և հյուրերի քանակը։</li>
-          <li>Սրճարանը տեսնում է նոր ամրագրումը և հաստատում է այն։</li>
-          <li>Հյուրը ստանում է հաստատման հաղորդագրություն։</li>
-        </ol>
-      </section>
-
-      <section id="booking">
-        <h2 id="booking-title">Ամրագրել սեղան</h2>
-        <p class="notice" id="login-notice" hidden>
-          Ամրագրելու համար <a href="/login">մուտք գործեք</a> կամ <a href="/register">գրանցվեք</a>։
-        </p>
-        <form id="booking-form" novalidate>
-          <div class="form-grid">
-            <div class="field">
-              <label for="guest-name">Ձեր անունը</label>
-              <input id="guest-name" type="text" maxlength="50" autocomplete="name" required>
+        <form class="filters" id="filters" role="search" aria-label="Ռեստորանների ֆիլտրեր" novalidate>
+          <div class="filters-row">
+            <div class="field search-field">
+              <label for="f-q">Որոնում</label>
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                <input class="input" id="f-q" type="search" maxlength="60" placeholder="Անուն, խոհանոց, թաղամաս…" autocomplete="off">
+              </div>
             </div>
             <div class="field">
-              <label for="guest-phone">Հեռախոսահամար</label>
-              <input id="guest-phone" type="tel" maxlength="20" autocomplete="tel" placeholder="+374 91 123456" required>
+              <label for="f-cuisine">Խոհանոց</label>
+              <select class="select" id="f-cuisine"><option value="">Բոլորը</option></select>
             </div>
             <div class="field">
-              <label for="booking-date">Օր</label>
-              <input id="booking-date" type="date" required>
+              <label for="f-city">Քաղաք</label>
+              <select class="select" id="f-city"><option value="">Բոլորը</option></select>
             </div>
             <div class="field">
-              <label for="booking-time">Ժամ</label>
-              <select id="booking-time" required></select>
+              <label for="f-district">Թաղամաս</label>
+              <select class="select" id="f-district"><option value="">Բոլորը</option></select>
             </div>
             <div class="field">
-              <label for="guest-count">Հյուրերի քանակ</label>
-              <input id="guest-count" type="number" min="1" max="8" value="2" required>
+              <label for="f-guests">Հյուրեր</label>
+              <select class="select" id="f-guests"><option value="">—</option></select>
             </div>
+            <button type="button" class="btn filters-toggle" id="f-more" aria-expanded="false" aria-controls="f-more-panel">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>
+              Ավելին <span class="count-badge" id="f-more-count" hidden></span>
+            </button>
           </div>
 
-          <div class="legend">
-            <span><span class="dot" style="background: var(--free)"></span>Ազատ</span>
-            <span><span class="dot" style="background: var(--busy)"></span>Զբաղված</span>
-            <span><span class="dot" style="background: var(--selected)"></span>Ընտրված</span>
-          </div>
-          <div class="tables" id="tables"></div>
-          <p class="hint" id="tables-hint"></p>
-
-          <p class="hint" id="edit-hint" hidden>Փոփոխելուց հետո ամրագրումը նորից կսպասի սրճարանի հաստատմանը։</p>
-          <p class="error" id="form-error" role="alert"></p>
-          <div class="form-buttons">
-            <button type="submit" class="primary" id="submit-btn">Ամրագրել</button>
-            <button type="button" class="secondary" id="cancel-edit-btn" hidden>Թողնել առանց փոփոխության</button>
+          <div class="filters-more" id="f-more-panel">
+            <div>
+              <div class="filters-more-inner">
+                <div class="filter-group">
+                  <span class="label">Ազատ սեղան</span>
+                  <div class="chips">
+                    <input class="input" id="f-date" type="date" aria-label="Օր" style="width: 170px; min-height: 40px">
+                    <select class="select" id="f-time" aria-label="Ժամ" style="width: 130px; min-height: 40px"><option value="">Ցանկացած ժամ</option></select>
+                  </div>
+                </div>
+                <div class="filter-group">
+                  <span class="label">Գին</span>
+                  <div class="chips" id="f-price"></div>
+                </div>
+                <div class="filter-group">
+                  <span class="label">Հարմարություններ</span>
+                  <div class="chips" id="f-features"></div>
+                </div>
+              </div>
+            </div>
           </div>
         </form>
 
-        <div class="message" id="guest-message" aria-live="polite" hidden></div>
-      </section>
-
-      <!-- Մուտք գործած օգտատիրոջ ամրագրումների պատմությունը -->
-      <section id="my-bookings" hidden>
-        <h2>Իմ ամրագրումները</h2>
-        <div class="filters">
-          <div class="field">
-            <label for="my-search">Որոնել ըստ անվան</label>
-            <input id="my-search" type="search" maxlength="50" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="my-date">Ամսաթիվ</label>
-            <input id="my-date" type="date">
-          </div>
-          <div class="field">
-            <label for="my-status">Կարգավիճակ</label>
-            <select id="my-status">
-              <option value="">Բոլորը</option>
-              <option value="pending">Սպասում է</option>
-              <option value="confirmed">Հաստատված</option>
-              <option value="rejected">Մերժված</option>
-              <option value="cancelled">Չեղարկված</option>
-            </select>
-          </div>
-          <button type="button" id="my-clear">Մաքրել</button>
+        <div class="results-bar" aria-live="polite">
+          <span id="results-count"></span>
+          <div class="active-filters" id="active-filters"></div>
         </div>
-        <p class="stats" id="my-stats"></p>
-        <p class="error" id="my-error" role="alert"></p>
-        <div class="table-wrap" id="my-wrap">
-          <table class="bookings">
-            <thead>
-              <tr>
-                <th>Հաճախորդ</th>
-                <th>Հեռախոս</th>
-                <th>Ամսաթիվ</th>
-                <th>Ժամ</th>
-                <th>Հյուրեր</th>
-                <th>Սեղան</th>
-                <th>Կարգավիճակ</th>
-                <th>Գործողություններ</th>
-              </tr>
-            </thead>
-            <tbody id="my-body"></tbody>
-          </table>
-        </div>
-        <p class="empty" id="my-empty">Դուք դեռ ամրագրումներ չունեք։</p>
-      </section>
 
-      <!-- Սրճարանի վահանակը երևում է միայն ադմինիստրատորին -->
-      <section id="dashboard" hidden>
-        <h2>Սրճարանի վահանակ</h2>
-        <div class="filters">
-          <div class="field">
-            <label for="all-search">Որոնել ըստ անվան</label>
-            <input id="all-search" type="search" maxlength="50" autocomplete="off">
+        <div class="r-grid" id="r-grid"></div>
+        <p class="form-error" id="r-error" role="alert"></p>
+      </div>
+    </section>
+
+    <!-- ================= Նախագծի հնարավորությունները ================= -->
+    <section class="section alt">
+      <div class="container">
+        <div class="section-head">
+          <div data-reveal>
+            <span class="eyebrow">Նախագիծ</span>
+            <h2 class="title">Իմ նախագծի <em>հնարավորությունները</em></h2>
+            <p class="muted" id="features-summary" style="margin-top: 14px"></p>
+            <div class="progress"><span id="features-progress" style="transform: scaleX(0)"></span></div>
           </div>
-          <div class="field">
-            <label for="all-date">Ամսաթիվ</label>
-            <input id="all-date" type="date">
-          </div>
-          <div class="field">
-            <label for="all-status">Կարգավիճակ</label>
-            <select id="all-status">
-              <option value="">Բոլորը</option>
-              <option value="pending">Սպասում է</option>
-              <option value="confirmed">Հաստատված</option>
-              <option value="rejected">Մերժված</option>
-              <option value="cancelled">Չեղարկված</option>
-            </select>
-          </div>
-          <button type="button" id="all-clear">Մաքրել</button>
         </div>
-        <p class="stats" id="stats"></p>
-        <p class="error" id="dashboard-error" role="alert"></p>
-        <div class="table-wrap" id="bookings-wrap">
-          <table class="bookings">
-            <thead>
-              <tr>
-                <th>Հաճախորդ</th>
-                <th>Հեռախոս</th>
-                <th>Ամսաթիվ</th>
-                <th>Ժամ</th>
-                <th>Հյուրեր</th>
-                <th>Սեղան</th>
-                <th>Կարգավիճակ</th>
-                <th>Գործողություններ</th>
-              </tr>
-            </thead>
-            <tbody id="bookings-body"></tbody>
-          </table>
-        </div>
-        <p class="empty" id="bookings-empty">Ամրագրումներ դեռ չկան։</p>
-      </section>
-
-      <section>
-        <h2>Իմ նախագծի հնարավորությունները</h2>
-        <p class="features-summary" id="features-summary"></p>
-        <ul class="features" id="features-list"></ul>
-      </section>
-    </main>
-
-    <footer>© 2026 TableBook</footer>
-  </div>
-
-  <script>
-    // Կոճակը սեղմելիս փոխում ենք էջի թեման մուգի և բացի միջև (սկզբում՝ մուգ)
-    document.getElementById('theme-toggle').addEventListener('click', function () {
-      document.body.classList.toggle('dark');
-    });
-
-    // Նախագծի հնարավորությունների ցուցակը (օրինակային տվյալներ)
-    const features = [
-      { name: 'Ամրագրման ձև', description: 'Հյուրն ընտրում է օրը, ժամը և հյուրերի քանակը', done: true },
-      { name: 'Ամրագրումների ցուցակ', description: 'Սրճարանը տեսնում է բոլոր նոր ամրագրումները', done: true },
-      { name: 'Սեղանների ընտրություն', description: 'Հյուրը տեսնում է ազատ սեղանները և ընտրում իրեն հարմարը', done: true },
-      { name: 'Սրճարանի վահանակ', description: 'Սրճարանի տերը մեկ էջում կառավարում է բոլոր ամրագրումները', done: true },
-      { name: 'Հաստատման հաղորդագրություն', description: 'Հյուրը ստանում է հաղորդագրություն, երբ ամրագրումը հաստատվում է', done: true },
-      { name: 'Ամրագրման փոփոխություն', description: 'Հյուրը կարող է փոխել իր ամրագրման օրը, ժամը, սեղանը և այլ տվյալներ', done: true },
-      { name: 'Ամրագրման չեղարկում', description: 'Հյուրը կարող է չեղարկել իր ամրագրումը', done: true },
-      { name: 'Իմ ամրագրումները', description: 'Ամեն օգտատեր տեսնում է իր ամրագրումների պատմությունը', done: true },
-      { name: 'Որոնում և ֆիլտրեր', description: 'Ամրագրումների որոնում ըստ անվան, ամսաթվի և կարգավիճակի', done: true },
-      { name: 'Ադմինիստրատոր և օգտատեր', description: 'Օգտատերը կառավարում է միայն իր ամրագրումները, ադմինիստրատորը՝ բոլորը', done: true }
-    ];
-
-    // Վերադարձնում է պատրաստ հնարավորությունների քանակը
-    function countDone(list) {
-      return list.filter(function (item) { return item.done; }).length;
-    }
-
-    // Կրկնությամբ ստեղծում ենք ցուցակի տարրերը՝ ✓ պատրաստների, ○ մնացածների համար
-    const listEl = document.getElementById('features-list');
-    features.forEach(function (feature) {
-      const li = document.createElement('li');
-
-      const mark = document.createElement('span');
-      // Պատրաստի դեպքում ավելացնում ենք done դասը, որ ✓-ը կանաչ լինի
-      mark.className = feature.done ? 'mark done' : 'mark';
-      mark.textContent = feature.done ? '✓' : '○';
-
-      const text = document.createElement('span');
-      const name = document.createElement('strong');
-      name.textContent = feature.name;
-      const desc = document.createElement('span');
-      desc.className = 'desc';
-      desc.textContent = ' — ' + feature.description;
-      text.append(name, desc);
-
-      li.append(mark, text);
-      listEl.appendChild(li);
-    });
-
-    // Վերնագրի տակ ցույց ենք տալիս պատրաստ հնարավորությունների հաշվարկը
-    document.getElementById('features-summary').textContent =
-      'Պատրաստ է ' + countDone(features) + ' հնարավորություն ' + features.length + '-ից';
-
-    // ================= Ամրագրման համակարգ =================
-    // Ամրագրումները պահվում են սերվերի SQLite բազայում։ Էջը դրանք ստանում և փոխում է /api/... հարցումներով,
-    // իսկ թե ով ինչ կարող է անել (օգտատեր, թե ադմինիստրատոր), ստուգում է սերվերը։
-
-    // Սրճարանի 10 սեղանները՝ համարով և տարողությամբ (առավելագույն հյուրերի քանակ)
-    const TABLES = [
-      { number: 1, seats: 2 },
-      { number: 2, seats: 2 },
-      { number: 3, seats: 2 },
-      { number: 4, seats: 4 },
-      { number: 5, seats: 4 },
-      { number: 6, seats: 4 },
-      { number: 7, seats: 4 },
-      { number: 8, seats: 6 },
-      { number: 9, seats: 6 },
-      { number: 10, seats: 8 }
-    ];
-
-    // Սրճարանի աշխատանքային ժամերը (ամեն ժամը մեկ)
-    const TIMES = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00',
-                   '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
-
-    // Կարգավիճակների հայերեն անունները
-    const STATUS_TEXT = {
-      pending: 'Սպասում է',
-      confirmed: 'Հաստատված',
-      rejected: 'Մերժված',
-      cancelled: 'Չեղարկված'
-    };
-
-    // Հյուրին ցուցադրվող հաղորդագրությունները՝ ըստ կարգավիճակի
-    const GUEST_MESSAGES = {
-      pending: 'Ձեր ամրագրումն ընդունվել է և սպասում է հաստատման։',
-      confirmed: 'Ձեր ամրագրումը հաստատված է։',
-      rejected: 'Ձեր ամրագրումը մերժվել է։',
-      cancelled: 'Ձեր ամրագրումը չեղարկվել է։'
-    };
-
-    // Էջի տարրերը, որոնց հետ աշխատում ենք
-    const form = document.getElementById('booking-form');
-    const bookingSection = document.getElementById('booking');
-    const bookingTitle = document.getElementById('booking-title');
-    const loginNotice = document.getElementById('login-notice');
-    const nameInput = document.getElementById('guest-name');
-    const phoneInput = document.getElementById('guest-phone');
-    const dateInput = document.getElementById('booking-date');
-    const timeSelect = document.getElementById('booking-time');
-    const guestsInput = document.getElementById('guest-count');
-    const tablesEl = document.getElementById('tables');
-    const tablesHint = document.getElementById('tables-hint');
-    const editHint = document.getElementById('edit-hint');
-    const formError = document.getElementById('form-error');
-    const submitBtn = document.getElementById('submit-btn');
-    const cancelEditBtn = document.getElementById('cancel-edit-btn');
-    const guestMessage = document.getElementById('guest-message');
-
-    // Երկու ցուցակները՝ «Իմ ամրագրումները» (mine) և «Սրճարանի վահանակ» (all, միայն ադմինիստրատորի համար)
-    const lists = {
-      mine: {
-        scope: 'mine',
-        section: document.getElementById('my-bookings'),
-        body: document.getElementById('my-body'),
-        wrap: document.getElementById('my-wrap'),
-        empty: document.getElementById('my-empty'),
-        stats: document.getElementById('my-stats'),
-        error: document.getElementById('my-error'),
-        search: document.getElementById('my-search'),
-        date: document.getElementById('my-date'),
-        status: document.getElementById('my-status'),
-        clear: document.getElementById('my-clear'),
-        emptyText: 'Դուք դեռ ամրագրումներ չունեք։',
-        items: [],
-        counts: null,
-        request: 0
-      },
-      all: {
-        scope: 'all',
-        section: document.getElementById('dashboard'),
-        body: document.getElementById('bookings-body'),
-        wrap: document.getElementById('bookings-wrap'),
-        empty: document.getElementById('bookings-empty'),
-        stats: document.getElementById('stats'),
-        error: document.getElementById('dashboard-error'),
-        search: document.getElementById('all-search'),
-        date: document.getElementById('all-date'),
-        status: document.getElementById('all-status'),
-        clear: document.getElementById('all-clear'),
-        emptyText: 'Ամրագրումներ դեռ չկան։',
-        items: [],
-        counts: null,
-        request: 0
-      }
-    };
-
-    let currentUser = null;       // մուտք գործած օգտատերը (կամ null)
-    let selectedTable = null;     // հյուրի ընտրած սեղանի համարը
-    let busyTables = [];          // ընտրված օրը և ժամին զբաղված սեղանների համարները
-    let availability = 'waiting'; // waiting, loading, ready կամ error
-    let availabilityRequest = 0;  // հին պատասխանները անտեսելու համար
-    let editing = null;           // այն ամրագրումը, որը հիմա փոխվում է (կամ null)
-    let latestBooking = null;     // օգտատիրոջ վերջին ամրագրումը՝ հաղորդագրության համար
-
-    function isAdmin() {
-      return Boolean(currentUser) && currentUser.role === 'admin';
-    }
-
-    // Հարցում է ուղարկում սերվերին և վերադարձնում պատասխանը։
-    // Սխալի դեպքում «նետում է» սխալ՝ սերվերի հայերեն հաղորդագրությամբ
-    async function api(method, url, body) {
-      const options = { method: method, credentials: 'same-origin', cache: 'no-store', headers: {} };
-      if (method !== 'GET') {
-        options.headers['Content-Type'] = 'application/json';
-        options.body = JSON.stringify(body || {});
-      }
-
-      let response;
-      try {
-        response = await fetch(url, options);
-      } catch (e) {
-        throw new Error('Սերվերի հետ կապ չկա, փորձեք նորից։');
-      }
-
-      let data = {};
-      try {
-        data = await response.json();
-      } catch (e) {
-        data = {};
-      }
-
-      if (!response.ok) {
-        const message = (data.errors && data.errors.form) || 'Սերվերի սխալ, փորձեք մի փոքր ուշ։';
-        const error = new Error(message);
-        error.status = response.status;
-        throw error;
-      }
-      return data;
-    }
-
-    // Վերադարձնում է այսօրվա ամսաթիվը «ՏՏՏՏ-ԱԱ-ՕՕ» տեսքով (տեղական ժամով)
-    function todayString() {
-      const d = new Date();
-      return d.getFullYear() + '-' +
-        String(d.getMonth() + 1).padStart(2, '0') + '-' +
-        String(d.getDate()).padStart(2, '0');
-    }
-
-    // «2026-12-20» ամսաթիվը դարձնում է «20.12.2026»
-    function formatDate(value) {
-      const parts = value.split('-');
-      return parts[2] + '.' + parts[1] + '.' + parts[0];
-    }
-
-    // Գտնում է սեղանը իր համարով
-    function findTable(number) {
-      return TABLES.find(function (table) { return table.number === number; });
-    }
-
-    // Լրացնում է ժամերի ընտրացանկը
-    function fillTimes() {
-      const placeholder = document.createElement('option');
-      placeholder.value = '';
-      placeholder.textContent = 'Ընտրեք ժամը';
-      timeSelect.appendChild(placeholder);
-
-      TIMES.forEach(function (time) {
-        const option = document.createElement('option');
-        option.value = time;
-        option.textContent = time;
-        timeSelect.appendChild(option);
-      });
-    }
-
-    // Սերվերից իմանում է, թե որ սեղաններն են զբաղված ընտրված օրը և ժամին
-    async function loadAvailability() {
-      const date = dateInput.value;
-      const time = timeSelect.value;
-      const requestId = ++availabilityRequest;
-
-      if (!date || !time) {
-        busyTables = [];
-        availability = 'waiting';
-        renderTables();
-        return;
-      }
-
-      availability = 'loading';
-      renderTables();
-
-      const params = new URLSearchParams({ date: date, time: time });
-      // Փոփոխելիս մեր իսկ ամրագրման սեղանը չպետք է «զբաղված» երևա
-      if (editing) params.set('except', editing.id);
-
-      try {
-        const data = await api('GET', '/api/availability?' + params.toString());
-        if (requestId !== availabilityRequest) return; // արդեն ավելի նոր հարցում կա
-        busyTables = data.busy;
-        availability = 'ready';
-      } catch (e) {
-        if (requestId !== availabilityRequest) return;
-        busyTables = [];
-        availability = 'error';
-      }
-      renderTables();
-    }
-
-    // Որոշում է սեղանի վիճակը՝ սպասում (օր/ժամ ընտրված չէ), զբաղված, փոքր, ընտրված կամ ազատ
-    function getTableState(table) {
-      const guests = Number(guestsInput.value) || 0;
-
-      if (availability !== 'ready') return 'waiting';
-      if (busyTables.includes(table.number)) return 'busy';
-      if (guests > table.seats) return 'small';
-      if (selectedTable === table.number) return 'selected';
-      return 'free';
-    }
-
-    // Նկարում է 10 սեղանները՝ ազատը կանաչ, զբաղվածը կարմիր, ընտրվածը կապույտ
-    function renderTables() {
-      // Եթե ընտրված սեղանն այլևս հասանելի չէ (օրը, ժամը կամ հյուրերը փոխվել են), ընտրությունը չեղարկում ենք
-      if (selectedTable !== null && availability === 'ready') {
-        const state = getTableState(findTable(selectedTable));
-        if (state !== 'selected') selectedTable = null;
-      }
-
-      tablesEl.textContent = '';
-
-      TABLES.forEach(function (table) {
-        const state = getTableState(table);
-
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'table-btn ' + state;
-        btn.disabled = state !== 'free' && state !== 'selected';
-        btn.setAttribute('aria-pressed', state === 'selected' ? 'true' : 'false');
-
-        const num = document.createElement('span');
-        num.className = 'num';
-        num.textContent = 'Սեղան ' + table.number;
-
-        const cap = document.createElement('span');
-        cap.className = 'cap';
-        cap.textContent = state === 'busy' ? 'զբաղված' : 'մինչև ' + table.seats + ' հոգի';
-
-        btn.append(num, cap);
-
-        // Սեղմելիս ընտրում ենք այս սեղանը և նորից նկարում ցանցը
-        btn.addEventListener('click', function () {
-          selectedTable = table.number;
-          formError.textContent = '';
-          renderTables();
-        });
-
-        tablesEl.appendChild(btn);
-      });
-
-      // Հուշում սեղանների տակ
-      if (!dateInput.value || !timeSelect.value) {
-        tablesHint.textContent = 'Նախ ընտրեք օրը և ժամը, որ տեսնեք ազատ սեղանները։';
-      } else if (availability === 'loading') {
-        tablesHint.textContent = 'Ստուգում ենք ազատ սեղանները…';
-      } else if (availability === 'error') {
-        tablesHint.textContent = 'Չհաջողվեց ստուգել ազատ սեղանները։ Փոխեք օրը կամ ժամը, որ նորից փորձենք։';
-      } else if (selectedTable !== null) {
-        tablesHint.textContent = 'Ընտրված է սեղան ' + selectedTable + '։';
-      } else {
-        tablesHint.textContent = 'Սեղմեք ազատ (կանաչ) սեղանի վրա։ Գունաթափ սեղանները փոքր են ձեր խմբի համար։';
-      }
-    }
-
-    // Ստուգում է ձևի տվյալները։ Վերադարձնում է սխալի տեքստը կամ դատարկ տող, եթե ամեն ինչ ճիշտ է։
-    // Նույն ստուգումները կրկնվում են սերվերում, ուստի այստեղ դրանք միայն արագ հուշման համար են
-    function validateForm() {
-      const name = nameInput.value.trim();
-      const phone = phoneInput.value.trim();
-      const date = dateInput.value;
-      const time = timeSelect.value;
-      const guests = Number(guestsInput.value);
-      const phoneDigits = phone.replace(/\D/g, '');
-      // Ադմինիստրատորը կարող է փոխել նաև արդեն անցած ամրագրումը
-      const allowPast = Boolean(editing) && isAdmin();
-
-      if (name.length < 2) return 'Գրեք ձեր անունը։';
-      if (!/^[+0-9\s()-]+$/.test(phone) || phoneDigits.length < 8 || phoneDigits.length > 15) {
-        return 'Գրեք ճիշտ հեռախոսահամար (օրինակ՝ +374 91 123456)։';
-      }
-      if (!date) return 'Ընտրեք օրը։';
-      if (!allowPast && date < todayString()) return 'Չի կարելի ամրագրել անցած օրվա համար։';
-      if (!time) return 'Ընտրեք ժամը։';
-      if (!allowPast && date === todayString()) {
-        const now = new Date();
-        const nowTime = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-        if (time <= nowTime) return 'Այս ժամն արդեն անցել է, ընտրեք ավելի ուշ ժամ։';
-      }
-      if (!Number.isInteger(guests) || guests < 1 || guests > 8) return 'Հյուրերի քանակը պետք է լինի 1-ից 8։';
-      if (availability !== 'ready') return 'Սպասեք, մինչև ստուգենք ազատ սեղանները։';
-      if (selectedTable === null) return 'Ընտրեք ազատ սեղան։';
-      if (guests > findTable(selectedTable).seats) return 'Այս սեղանը փոքր է ձեր խմբի համար։';
-      if (busyTables.includes(selectedTable)) {
-        return 'Այս սեղանն արդեն ամրագրված է այդ օրը և ժամին։ Ընտրեք այլ սեղան։';
-      }
-      return '';
-    }
-
-    // Անունը և հեռախոսը լրացնում ենք պրոֆիլից (հյուրը կարող է դրանք փոխել)
-    function fillContactFromProfile(force) {
-      if (!currentUser) return;
-      if (force || !nameInput.value.trim()) {
-        nameInput.value = currentUser.firstName + ' ' + currentUser.lastName;
-      }
-      if (force || !phoneInput.value.trim()) {
-        phoneInput.value = currentUser.telephone;
-      }
-    }
-
-    // Ձևն ուղարկելիս ստուգում ենք տվյալները և ստեղծում նոր ամրագրում կամ պահպանում փոփոխությունը
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault(); // թույլ չենք տալիս, որ էջը վերաբեռնվի
-
-      if (!currentUser) {
-        formError.textContent = 'Ամրագրելու համար նախ մուտք գործեք։';
-        return;
-      }
-
-      const error = validateForm();
-      if (error) {
-        formError.textContent = error;
-        return;
-      }
-
-      const payload = {
-        name: nameInput.value.trim(),
-        phone: phoneInput.value.trim(),
-        date: dateInput.value,
-        time: timeSelect.value,
-        guests: Number(guestsInput.value),
-        table: selectedTable
-      };
-
-      submitBtn.disabled = true;
-      formError.textContent = '';
-      try {
-        if (editing) {
-          await api('PATCH', '/api/bookings/' + editing.id, payload);
-          stopEditing();
-        } else {
-          await api('POST', '/api/bookings', payload);
-          // Օրը, ժամը և քանակը թողնում ենք, իսկ անունն ու հեռախոսը վերադարձնում ենք պրոֆիլի տվյալներին
-          selectedTable = null;
-          fillContactFromProfile(true);
-        }
-      } catch (err) {
-        formError.textContent = err.message;
-        if (err.status === 401) await loadUser();
-      } finally {
-        submitBtn.disabled = false;
-      }
-
-      await refreshData();
-    });
-
-    // Ամրագրման փոփոխություն․ լրացնում ենք ձևը ամրագրման տվյալներով
-    function startEditing(booking) {
-      editing = booking;
-      nameInput.value = booking.name;
-      phoneInput.value = booking.phone;
-      dateInput.value = booking.date;
-      timeSelect.value = booking.time;
-      guestsInput.value = booking.guests;
-      selectedTable = booking.table;
-
-      // Ադմինիստրատորը կարող է ընտրել նաև անցած օր
-      dateInput.min = isAdmin() ? '' : todayString();
-
-      bookingTitle.textContent = 'Փոխել ամրագրումը';
-      submitBtn.textContent = 'Պահպանել փոփոխությունները';
-      cancelEditBtn.hidden = false;
-      editHint.hidden = isAdmin();
-      formError.textContent = '';
-
-      loadAvailability();
-      bookingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      nameInput.focus({ preventScroll: true });
-    }
-
-    // Դուրս ենք գալիս փոփոխման ռեժիմից և ձևը վերադարձնում նոր ամրագրման վիճակին
-    function stopEditing() {
-      editing = null;
-      selectedTable = null;
-      bookingTitle.textContent = 'Ամրագրել սեղան';
-      submitBtn.textContent = 'Ամրագրել';
-      cancelEditBtn.hidden = true;
-      editHint.hidden = true;
-      formError.textContent = '';
-      dateInput.min = todayString();
-      if (dateInput.value < todayString()) dateInput.value = todayString();
-      fillContactFromProfile(true);
-      loadAvailability();
-    }
-
-    cancelEditBtn.addEventListener('click', stopEditing);
-
-    // Ցույց է տալիս հյուրին իր վերջին ամրագրման կարգավիճակը
-    function renderGuestMessage() {
-      const booking = latestBooking;
-
-      if (!currentUser || !booking) {
-        guestMessage.hidden = true;
-        return;
-      }
-
-      guestMessage.className = 'message ' + booking.status;
-      guestMessage.textContent = '';
-
-      const title = document.createElement('strong');
-      title.textContent = GUEST_MESSAGES[booking.status];
-
-      const details = document.createElement('span');
-      details.className = 'details';
-      details.textContent = 'Սեղան ' + booking.table + ' · ' + formatDate(booking.date) + ' · ' +
-        booking.time + ' · ' + booking.guests + ' հյուր';
-
-      guestMessage.append(title, details);
-      guestMessage.hidden = false;
-    }
-
-    // Աղյուսակում ավելացնում է մեկ վանդակ՝ վերնագրով (հեռախոսում այն երևում է տեքստի կողքին)
-    function addCell(row, label, content) {
-      const td = document.createElement('td');
-      td.setAttribute('data-label', label);
-      if (typeof content === 'string' || typeof content === 'number') {
-        td.textContent = content;
-      } else {
-        td.appendChild(content);
-      }
-      row.appendChild(td);
-      return td;
-    }
-
-    // Ստեղծում է գործողության կոճակ (Հաստատել, Մերժել, Փոխել, Չեղարկել, Ջնջել)
-    function makeActionButton(text, className, disabled, onClick) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = className;
-      btn.textContent = text;
-      btn.disabled = disabled;
-      btn.addEventListener('click', onClick);
-      return btn;
-    }
-
-    // Արդյոք ցուցակում որևէ ֆիլտր ընտրված է
-    function hasFilters(list) {
-      return Boolean(list.search.value.trim() || list.date.value || list.status.value);
-    }
-
-    // Նկարում է ցուցակի աղյուսակը (ամրագրումները արդեն դասավորված են սերվերում)
-    function renderList(list) {
-      list.body.textContent = '';
-
-      list.items.forEach(function (b) {
-        const row = document.createElement('tr');
-
-        // Ադմինիստրատորը տեսնում է նաև, թե որ հաշվից է արված ամրագրումը
-        const who = document.createElement('div');
-        who.textContent = b.name;
-        if (list.scope === 'all' && b.ownerEmail) {
-          const owner = document.createElement('span');
-          owner.className = 'owner';
-          owner.textContent = b.ownerEmail;
-          who.appendChild(owner);
-          who.title = 'Հաշիվ՝ ' + b.ownerEmail;
-        }
-        addCell(row, 'Հաճախորդ', who);
-        addCell(row, 'Հեռախոս', b.phone).className = 'nowrap';
-        addCell(row, 'Ամսաթիվ', formatDate(b.date)).className = 'nowrap';
-        addCell(row, 'Ժամ', b.time);
-        addCell(row, 'Հյուրեր', b.guests);
-        addCell(row, 'Սեղան', b.table);
-
-        const status = document.createElement('span');
-        status.className = 'status ' + b.status;
-        status.textContent = STATUS_TEXT[b.status];
-        addCell(row, 'Կարգավիճակ', status);
-
-        const actions = document.createElement('div');
-        actions.className = 'actions';
-        if (list.scope === 'all') {
-          // Ադմինիստրատորի գործողությունները՝ ցանկացած ամրագրման համար
-          actions.append(
-            makeActionButton('Հաստատել', 'btn-confirm', b.status === 'confirmed' || b.status === 'cancelled', function () {
-              setStatus(list, b, 'confirmed');
-            }),
-            makeActionButton('Մերժել', 'btn-reject', b.status === 'rejected' || b.status === 'cancelled', function () {
-              setStatus(list, b, 'rejected');
-            }),
-            makeActionButton('Փոխել', 'btn-edit', !b.canEdit, function () {
-              startEditing(b);
-            }),
-            makeActionButton('Ջնջել', 'btn-delete', false, function () {
-              deleteBooking(list, b);
-            })
-          );
-        } else {
-          // Օգտատիրոջ գործողությունները՝ միայն իր ամրագրումների համար
-          actions.append(
-            makeActionButton('Փոխել', 'btn-edit', !b.canEdit, function () {
-              startEditing(b);
-            }),
-            makeActionButton('Չեղարկել', 'btn-reject', !b.canCancel, function () {
-              cancelBooking(list, b);
-            })
-          );
-        }
-        addCell(row, 'Գործողություններ', actions).className = 'actions-cell';
-
-        list.body.appendChild(row);
-      });
-
-      // Եթե ամրագրումներ չկան, աղյուսակի փոխարեն ցույց ենք տալիս հաղորդագրություն
-      const filtered = hasFilters(list);
-      list.wrap.hidden = list.items.length === 0;
-      list.empty.hidden = list.items.length > 0;
-      list.empty.textContent = filtered ? 'Ըստ ընտրված ֆիլտրերի ամրագրումներ չգտնվեցին։' : list.emptyText;
-
-      // Ամփոփում՝ քանի ամրագրում կա ամեն կարգավիճակով
-      const c = list.counts;
-      if (!c) {
-        list.stats.textContent = '';
-        return;
-      }
-      list.stats.textContent = 'Ընդամենը՝ ' + c.total +
-        ' · Սպասում է՝ ' + c.pending +
-        ' · Հաստատված՝ ' + c.confirmed +
-        ' · Մերժված՝ ' + c.rejected +
-        ' · Չեղարկված՝ ' + c.cancelled +
-        (filtered ? ' · Գտնվել է՝ ' + list.items.length : '');
-    }
-
-    // Սերվերից բեռնում է ցուցակը՝ ընտրված որոնմամբ և ֆիլտրերով
-    async function loadList(list) {
-      const allowed = list.scope === 'all' ? isAdmin() : Boolean(currentUser);
-      const requestId = ++list.request;
-
-      if (!allowed) {
-        list.items = [];
-        list.counts = null;
-        if (list.scope === 'mine') latestBooking = null;
-        renderList(list);
-        return;
-      }
-
-      const params = new URLSearchParams({ scope: list.scope });
-      const search = list.search.value.trim();
-      if (search) params.set('q', search);
-      if (list.date.value) params.set('date', list.date.value);
-      if (list.status.value) params.set('status', list.status.value);
-
-      try {
-        const data = await api('GET', '/api/bookings?' + params.toString());
-        if (requestId !== list.request) return; // արդեն ավելի նոր հարցում կա
-        list.items = data.bookings;
-        list.counts = data.counts;
-        if (list.scope === 'mine') latestBooking = data.latest;
-      } catch (err) {
-        if (requestId !== list.request) return;
-        list.error.textContent = err.message;
-        if (err.status === 401 || err.status === 403) await loadUser();
-        return;
-      }
-      renderList(list);
-    }
-
-    // Կատարում է գործողությունը, ցույց է տալիս սխալը (եթե կա) և թարմացնում տվյալները
-    async function runAction(list, action) {
-      list.error.textContent = '';
-      try {
-        await action();
-      } catch (err) {
-        list.error.textContent = err.message;
-        if (err.status === 401 || err.status === 403) await loadUser();
-      }
-      await refreshData();
-    }
-
-    // Հաստատել կամ մերժել (միայն ադմինիստրատոր)
-    function setStatus(list, booking, status) {
-      runAction(list, function () {
-        return api('POST', '/api/bookings/' + booking.id + '/status', { status: status });
-      });
-    }
-
-    // Չեղարկում է ամրագրումը՝ նախապես հարցնելով հաստատում
-    function cancelBooking(list, booking) {
-      const ok = confirm('Չեղարկե՞լ ամրագրումը (սեղան ' + booking.table + ', ' +
-        formatDate(booking.date) + ' ' + booking.time + ')։');
-      if (!ok) return;
-
-      if (editing && editing.id === booking.id) stopEditing();
-      runAction(list, function () {
-        return api('POST', '/api/bookings/' + booking.id + '/cancel');
-      });
-    }
-
-    // Ջնջում է ամրագրումը՝ նախապես հարցնելով հաստատում (միայն ադմինիստրատոր)
-    function deleteBooking(list, booking) {
-      const ok = confirm('Ջնջե՞լ ' + booking.name + '-ի ամրագրումը (սեղան ' + booking.table + ', ' +
-        formatDate(booking.date) + ' ' + booking.time + ')։ Այս գործողությունը հնարավոր չէ հետարկել։');
-      if (!ok) return;
-
-      if (editing && editing.id === booking.id) stopEditing();
-      runAction(list, function () {
-        return api('DELETE', '/api/bookings/' + booking.id);
-      });
-    }
-
-    // Թարմացնում է էջի բոլոր դինամիկ մասերը
-    async function refreshData() {
-      await Promise.all([loadAvailability(), loadList(lists.mine), loadList(lists.all)]);
-      renderGuestMessage();
-    }
-
-    // Որոնման և ֆիլտրերի իրադարձությունները երկու ցուցակների համար
-    Object.values(lists).forEach(function (list) {
-      let timer = null;
-
-      // Որոնման դաշտում սպասում ենք, մինչև հյուրը մի պահ դադարի գրել
-      list.search.addEventListener('input', function () {
-        clearTimeout(timer);
-        timer = setTimeout(function () { loadList(list); }, 300);
-      });
-      list.date.addEventListener('change', function () { loadList(list); });
-      list.status.addEventListener('change', function () { loadList(list); });
-
-      list.clear.addEventListener('click', function () {
-        list.search.value = '';
-        list.date.value = '';
-        list.status.value = '';
-        loadList(list);
-      });
-    });
-
-    // Երբ փոխվում են օրը կամ ժամը, սերվերից նորից ստուգում ենք ազատ սեղանները,
-    // իսկ հյուրերի քանակը փոխելիս բավական է նորից նկարել սեղանները
-    dateInput.addEventListener('change', loadAvailability);
-    timeSelect.addEventListener('change', loadAvailability);
-    guestsInput.addEventListener('input', renderTables);
-
-    // ================= Վերևի մասը և իրավունքները՝ մուտք գործած է օգտատերը, թե ոչ =================
-
-    // Անվան և ազգանվան առաջին տառերը (օրինակ՝ Անի Մկրտչյան → «ԱՄ»)
-    function getInitials(firstName, lastName) {
-      const first = Array.from(firstName || '')[0] || '';
-      const last = Array.from(lastName || '')[0] || '';
-      return (first + last).toLocaleUpperCase('hy');
-    }
-
-    // Սերվերից (GET /api/me) իմանում ենք օգտատիրոջ վիճակը և դերը, ապա ցույց տալիս
-    // կա՛մ «Մուտք»/«Գրանցվել» հղումները, կա՛մ պրոֆիլի կլոր պատկերակը։
-    // Բաժինները թաքցնելը միայն հարմարության համար է․ իրական ստուգումը կատարում է սերվերը
-    async function loadUser() {
-      const authLinks = document.getElementById('auth-links');
-      const avatar = document.getElementById('avatar');
-
-      try {
-        const data = await api('GET', '/api/me');
-        currentUser = data.loggedIn && data.user ? data.user : null;
-      } catch (e) {
-        // Սերվերի հետ կապ չկա․ թողնում ենք «Մուտք» և «Գրանցվել» հղումները
-        currentUser = null;
-      }
-
-      if (currentUser) {
-        const fullName = currentUser.firstName + ' ' + currentUser.lastName;
-        avatar.textContent = getInitials(currentUser.firstName, currentUser.lastName);
-        avatar.title = fullName + (isAdmin() ? ' (ադմինիստրատոր)' : '');
-        avatar.setAttribute('aria-label', 'Իմ պրոֆիլը՝ ' + fullName);
-        avatar.hidden = false;
-        authLinks.hidden = true;
-      } else {
-        avatar.hidden = true;
-        authLinks.hidden = false;
-      }
-
-      loginNotice.hidden = Boolean(currentUser);
-      lists.mine.section.hidden = !currentUser;
-      lists.all.section.hidden = !isAdmin();
-
-      if (!currentUser && editing) stopEditing();
-      fillContactFromProfile(false);
-    }
-
-    // Էջի բացման պահին՝ լրացնում ենք ժամերը, թույլ չենք տալիս անցած օրեր և բեռնում ենք ամեն ինչ
-    async function init() {
-      await loadUser();
-      await refreshData();
-    }
-
-    // Պրոֆիլի «Իմ ամրագրումները» հղումով գալիս (/#my-bookings) բաժինը դեռ թաքցված էր,
-    // ուստի տվյալները բեռնելուց հետո ինքներս ենք ոլորում դեպի այն
-    async function openFromLink() {
-      await init();
-      const target = location.hash === '#my-bookings' ? lists.mine.section : null;
-      if (target && !target.hidden) target.scrollIntoView();
-    }
-
-    fillTimes();
-    dateInput.min = todayString();
-    dateInput.value = todayString();
-    renderTables();
-    openFromLink();
-
-    // «Հետ» կոճակով վերադառնալիս (օր.՝ դուրս գալուց հետո) նորից ստուգում ենք վիճակը
-    window.addEventListener('pageshow', function (event) {
-      if (event.persisted) init();
-    });
-
-    // Երբ հյուրը վերադառնում է այս ներդիրին, թարմացնում ենք տվյալները
-    // (օր.՝ ադմինիստրատորը այլ ներդիրում հաստատել է ամրագրումը)
-    window.addEventListener('focus', function () {
-      if (!document.hidden) init();
-    });
-  </script>
+        <ul class="features-list" id="features-list"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/core.js"></script>
+  <script src="/js/home.js"></script>
 </body>
 </html>

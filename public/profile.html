@@ -1,106 +1,80 @@
 <!DOCTYPE html>
-<html lang="hy">
+<html lang="hy" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Իմ պրոֆիլը — TableBook</title>
-  <link rel="stylesheet" href="/auth.css">
-</head>
-<body class="dark">
-  <div class="container">
-    <header>
-      <a class="logo" href="/">TableBook</a>
-      <button id="theme-toggle" type="button">Փոխել թեման</button>
-    </header>
-
-    <main>
-      <h1>Իմ պրոֆիլը</h1>
-
-      <dl class="profile" id="profile" hidden>
-        <div>
-          <dt>Անուն</dt>
-          <dd id="profile-first-name"></dd>
-        </div>
-        <div>
-          <dt>Ազգանուն</dt>
-          <dd id="profile-last-name"></dd>
-        </div>
-        <div>
-          <dt>Էլ. փոստ</dt>
-          <dd id="profile-email"></dd>
-        </div>
-        <div>
-          <dt>Հեռախոսահամար</dt>
-          <dd id="profile-telephone"></dd>
-        </div>
-        <div>
-          <dt>Դեր</dt>
-          <dd id="profile-role"></dd>
-        </div>
-      </dl>
-
-      <p class="profile-links"><a href="/#my-bookings">Իմ ամրագրումները</a></p>
-      <p class="form-error" id="profile-error" role="alert"></p>
-      <button type="button" class="wide" id="logout-btn">Դուրս գալ</button>
-    </main>
-  </div>
-
   <script>
-    // Կոճակը սեղմելիս փոխում ենք էջի թեման մուգի և բացի միջև (սկզբում՝ մուգ)
-    document.getElementById('theme-toggle').addEventListener('click', function () {
-      document.body.classList.toggle('dark');
+    try { document.documentElement.setAttribute('data-theme', localStorage.getItem('tb-theme') === 'light' ? 'light' : 'dark'); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&family=Noto+Sans+Armenian:wght@300;400;500;600&family=Noto+Serif+Armenian:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Հաշիվ</span>
+          <h1 class="title" style="margin-top: 14px">Իմ <em>պրոֆիլը</em></h1>
+        </div>
+      </div>
+
+      <div class="profile-grid">
+        <aside class="card profile-card" data-reveal>
+          <div class="avatar-lg" id="p-initials"></div>
+          <h2 class="subtitle" id="p-name"></h2>
+          <span class="role-badge" id="p-role"></span>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-top: 26px">
+            <a class="btn btn-block" href="/my">Իմ ամրագրումները</a>
+            <a class="btn btn-block" href="/admin" id="p-admin" hidden>Կառավարման վահանակ</a>
+            <button type="button" class="btn btn-block btn-danger" id="logout-btn">Դուրս գալ</button>
+          </div>
+        </aside>
+
+        <section class="card" data-reveal style="--delay: 0.1s">
+          <h2 class="card-title">Անձնական տվյալներ</h2>
+          <dl class="dl">
+            <div><dt>Անուն</dt><dd id="p-first"></dd></div>
+            <div><dt>Ազգանուն</dt><dd id="p-last"></dd></div>
+            <div><dt>Էլ. փոստ</dt><dd id="p-email"></dd></div>
+            <div><dt>Հեռախոսահամար</dt><dd id="p-phone"></dd></div>
+            <div><dt>Դեր</dt><dd id="p-role-text"></dd></div>
+          </dl>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/core.js"></script>
+  <script>
+    // Պրոֆիլի տվյալները՝ սերվերից (GET /api/me)։ Եթե մուտք գործած չէ, տեղափոխում ենք «Մուտք» էջ
+    TB.boot().then(function (user) {
+      if (!user) {
+        window.location.replace('/login?next=/profile');
+        return;
+      }
+      const set = function (id, text) { document.getElementById(id).textContent = text; };
+      set('p-initials', TB.initials(user));
+      set('p-name', user.firstName + ' ' + user.lastName);
+      set('p-role', TB.ROLE_TEXT[user.role]);
+      set('p-first', user.firstName);
+      set('p-last', user.lastName);
+      set('p-email', user.email);
+      set('p-phone', user.telephone);
+      set('p-role-text', TB.ROLE_TEXT[user.role]);
+      document.getElementById('p-admin').hidden = !TB.isStaff(user);
     });
 
-    const profileEl = document.getElementById('profile');
-    const errorEl = document.getElementById('profile-error');
-    const logoutBtn = document.getElementById('logout-btn');
-
-    // Օգտատիրոջ տվյալները վերցնում ենք սերվերից (GET /api/me)։
-    // Եթե մուտք գործած չէ, տեղափոխում ենք «Մուտք» էջ
-    function loadProfile() {
-      fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
-        .then(function (response) {
-          if (!response.ok) throw new Error('bad response');
-          return response.json();
-        })
-        .then(function (data) {
-          if (!data.loggedIn || !data.user) {
-            window.location.replace('/login');
-            return;
-          }
-          document.getElementById('profile-first-name').textContent = data.user.firstName;
-          document.getElementById('profile-last-name').textContent = data.user.lastName;
-          document.getElementById('profile-email').textContent = data.user.email;
-          document.getElementById('profile-telephone').textContent = data.user.telephone;
-          document.getElementById('profile-role').textContent =
-            data.user.role === 'admin' ? 'Ադմինիստրատոր' : 'Օգտատեր';
-          profileEl.hidden = false;
-          errorEl.textContent = '';
-        })
-        .catch(function () {
-          errorEl.textContent = 'Չհաջողվեց բեռնել տվյալները, թարմացրեք էջը։';
-        });
-    }
-
-    loadProfile();
-
-    // «Հետ» կոճակով վերադառնալիս (օր.՝ դուրս գալուց հետո) նորից ստուգում ենք սերվերում
-    window.addEventListener('pageshow', function (event) {
-      if (event.persisted) loadProfile();
-    });
-
-    // «Դուրս գալ»․ սերվերում ավարտում ենք սեսիան և անցնում գլխավոր էջ
-    logoutBtn.addEventListener('click', function () {
-      logoutBtn.disabled = true;
-      fetch('/api/logout', { method: 'POST', credentials: 'same-origin' })
-        .then(function (response) {
-          if (!response.ok) throw new Error('bad response');
-          window.location.replace('/');
-        })
-        .catch(function () {
-          errorEl.textContent = 'Չհաջողվեց դուրս գալ, փորձեք նորից։';
-          logoutBtn.disabled = false;
-        });
+    document.getElementById('logout-btn').addEventListener('click', function () {
+      this.disabled = true;
+      TB.logout();
     });
   </script>
 </body>

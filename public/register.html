@@ -1,165 +1,80 @@
 <!DOCTYPE html>
-<html lang="hy">
+<html lang="hy" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Գրանցում — TableBook</title>
-  <link rel="stylesheet" href="/auth.css">
+  <script>
+    try { document.documentElement.setAttribute('data-theme', localStorage.getItem('tb-theme') === 'light' ? 'light' : 'dark'); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&family=Noto+Sans+Armenian:wght@300;400;500;600&family=Noto+Serif+Armenian:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/css/main.css">
 </head>
-<body class="dark">
-  <div class="container">
-    <header>
-      <a class="logo" href="/">TableBook</a>
-      <button id="theme-toggle" type="button">Փոխել թեման</button>
-    </header>
+<body>
+  <main class="auth">
+    <section class="auth-art" aria-hidden="true">
+      <a class="logo" href="/" tabindex="-1"><span class="logo-mark">T</span><span>Table<span class="light">Book</span></span></a>
+      <svg class="hero-rings" viewBox="0 0 760 760">
+        <circle cx="380" cy="380" r="370"/>
+        <circle cx="380" cy="380" r="290"/>
+        <circle cx="380" cy="380" r="210"/>
+      </svg>
+      <blockquote class="fade-up" style="--delay: 0.3s">Մի հաշիվ՝ <em>քաղաքի լավագույն</em> սեղանների համար։</blockquote>
+    </section>
 
-    <main>
-      <h1>Գրանցում</h1>
-
-      <form id="register-form" novalidate>
-        <div class="field">
-          <label for="first_name">Անուն</label>
-          <input id="first_name" name="first_name" type="text" maxlength="50" autocomplete="given-name" aria-describedby="first_name-error" required>
-          <p class="field-error" id="first_name-error" aria-live="polite"></p>
+    <section class="auth-panel">
+      <div id="theme-slot"></div>
+      <form class="auth-form fade-up" id="auth-form" data-kind="register" style="--delay: 0.1s" novalidate>
+        <a class="back-link" href="/">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>
+          Գլխավոր էջ
+        </a>
+        <div>
+          <h1 class="title">Ստեղծել <em>հաշիվ</em></h1>
+          <p class="muted">Գրանցվեք մեկ րոպեում և ամրագրեք ձեր սեղանը։</p>
         </div>
 
-        <div class="field">
-          <label for="last_name">Ազգանուն</label>
-          <input id="last_name" name="last_name" type="text" maxlength="50" autocomplete="family-name" aria-describedby="last_name-error" required>
-          <p class="field-error" id="last_name-error" aria-live="polite"></p>
+        <div class="form-grid">
+          <div class="field">
+            <label for="first_name">Անուն</label>
+            <input class="input" id="first_name" name="first_name" type="text" maxlength="50" autocomplete="given-name" aria-describedby="first_name-error" required>
+            <p class="field-error" id="first_name-error" aria-live="polite"></p>
+          </div>
+          <div class="field">
+            <label for="last_name">Ազգանուն</label>
+            <input class="input" id="last_name" name="last_name" type="text" maxlength="50" autocomplete="family-name" aria-describedby="last_name-error" required>
+            <p class="field-error" id="last_name-error" aria-live="polite"></p>
+          </div>
         </div>
 
         <div class="field">
           <label for="email">Էլ. փոստ</label>
-          <input id="email" name="email" type="email" maxlength="254" autocomplete="email" inputmode="email" aria-describedby="email-error" required>
+          <input class="input" id="email" name="email" type="email" maxlength="254" autocomplete="email" inputmode="email" aria-describedby="email-error" required>
           <p class="field-error" id="email-error" aria-live="polite"></p>
         </div>
 
         <div class="field">
           <label for="telephone">Հեռախոսահամար</label>
-          <input id="telephone" name="telephone" type="tel" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="+374 91 123456" aria-describedby="telephone-error" required>
+          <input class="input" id="telephone" name="telephone" type="tel" maxlength="25" autocomplete="tel" inputmode="tel" placeholder="+374 91 123456" aria-describedby="telephone-error" required>
           <p class="field-error" id="telephone-error" aria-live="polite"></p>
         </div>
 
         <div class="field">
           <label for="password">Գաղտնաբառ</label>
-          <input id="password" name="password" type="password" maxlength="128" autocomplete="new-password" aria-describedby="password-error" required>
+          <input class="input" id="password" name="password" type="password" maxlength="128" autocomplete="new-password" aria-describedby="password-error" required>
           <p class="field-error" id="password-error" aria-live="polite"></p>
         </div>
 
         <p class="form-error" id="form-error" role="alert"></p>
-        <button type="submit" class="primary" id="submit-btn">Գրանցվել</button>
+        <button type="submit" class="btn btn-gold btn-block" id="submit-btn">Գրանցվել</button>
+        <p class="auth-switch">Արդեն ունե՞ք հաշիվ։ <a href="/login" id="switch-link">Մուտք</a></p>
       </form>
+    </section>
+  </main>
 
-      <p class="switch">Արդեն ունե՞ք հաշիվ։ <a href="/login">Մուտք</a></p>
-    </main>
-  </div>
-
-  <script>
-    // Կոճակը սեղմելիս փոխում ենք էջի թեման մուգի և բացի միջև (սկզբում՝ մուգ)
-    document.getElementById('theme-toggle').addEventListener('click', function () {
-      document.body.classList.toggle('dark');
-    });
-
-    // Սխալների տեքստերը (նույնն են, ինչ սերվերում)
-    const MESSAGES = {
-      first_name: 'Գրեք ձեր անունը',
-      last_name: 'Գրեք ձեր ազգանունը',
-      email: 'Գրեք ճիշտ էլ. փոստ',
-      telephone: 'Գրեք ճիշտ հեռախոսահամար',
-      password: 'Գաղտնաբառը պետք է ունենա առնվազն 8 նիշ'
-    };
-
-    const FIELDS = ['first_name', 'last_name', 'email', 'telephone', 'password'];
-    const form = document.getElementById('register-form');
-    const submitBtn = document.getElementById('submit-btn');
-    const formError = document.getElementById('form-error');
-
-    // Ստուգում է դաշտերը էջում (հարմարության համար)․ վերջնական ստուգումը կատարում է սերվերը
-    function validate(data) {
-      const errors = {};
-      if (!data.first_name) errors.first_name = MESSAGES.first_name;
-      if (!data.last_name) errors.last_name = MESSAGES.last_name;
-      if (data.email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
-        errors.email = MESSAGES.email;
-      }
-      const digits = data.telephone.replace(/\D/g, '').length;
-      if (!/^[0-9+ -]+$/.test(data.telephone) || digits < 8 || digits > 15) {
-        errors.telephone = MESSAGES.telephone;
-      }
-      if (data.password.length < 8) errors.password = MESSAGES.password;
-      return errors;
-    }
-
-    // Յուրաքանչյուր սխալը ցույց է տալիս իր դաշտի տակ և կուրսորը տանում առաջին սխալ դաշտին
-    function showErrors(errors) {
-      FIELDS.forEach(function (name) {
-        const input = document.getElementById(name);
-        const message = errors[name] || '';
-        document.getElementById(name + '-error').textContent = message;
-        if (message) {
-          input.setAttribute('aria-invalid', 'true');
-        } else {
-          input.removeAttribute('aria-invalid');
-        }
-      });
-      formError.textContent = errors.form || '';
-
-      const firstInvalid = FIELDS.find(function (name) { return errors[name]; });
-      if (firstInvalid) document.getElementById(firstInvalid).focus();
-    }
-
-    // Դաշտը խմբագրելիս նրա սխալը թաքցնում ենք
-    FIELDS.forEach(function (name) {
-      document.getElementById(name).addEventListener('input', function () {
-        this.removeAttribute('aria-invalid');
-        document.getElementById(name + '-error').textContent = '';
-      });
-    });
-
-    // Ձևն ուղարկելիս՝ ստուգում, ապա հարցում սերվերին
-    form.addEventListener('submit', async function (event) {
-      event.preventDefault();
-
-      const data = {
-        first_name: form.first_name.value.trim(),
-        last_name: form.last_name.value.trim(),
-        email: form.email.value.trim(),
-        telephone: form.telephone.value.trim(),
-        password: form.password.value
-      };
-
-      const errors = validate(data);
-      if (Object.keys(errors).length > 0) {
-        showErrors(errors);
-        return;
-      }
-
-      showErrors({});
-      submitBtn.disabled = true;
-
-      try {
-        const response = await fetch('/api/register', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'same-origin',
-          body: JSON.stringify(data)
-        });
-
-        // Հաջող գրանցումից հետո օգտատերն արդեն մուտք է գործած․ անցնում ենք գլխավոր էջ
-        if (response.ok) {
-          window.location.href = '/';
-          return;
-        }
-
-        const result = await response.json().catch(function () { return {}; });
-        showErrors(result.errors || { form: 'Ինչ-որ բան սխալ գնաց, փորձեք նորից։' });
-      } catch (err) {
-        showErrors({ form: 'Սերվերի հետ կապ չկա, փորձեք նորից։' });
-      }
-
-      submitBtn.disabled = false;
-    });
-  </script>
+  <script src="/js/core.js"></script>
+  <script src="/js/auth.js"></script>
 </body>
 </html>

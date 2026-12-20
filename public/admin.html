@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="hy" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Կառավարման վահանակ — TableBook</title>
+  <script>
+    try { document.documentElement.setAttribute('data-theme', localStorage.getItem('tb-theme') === 'light' ? 'light' : 'dark'); } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Inter:wght@300;400;500;600&family=Noto+Sans+Armenian:wght@300;400;500;600&family=Noto+Serif+Armenian:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/css/main.css">
+</head>
+<body>
+  <header id="site-header" class="site-header"></header>
+
+  <main class="page">
+    <div class="container">
+      <div class="admin-head">
+        <div>
+          <span class="eyebrow" id="role-eyebrow">Կառավարում</span>
+          <h1 class="title" style="margin-top: 14px">Կառավարման <em>վահանակ</em></h1>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:12px; align-items:end">
+          <div class="field" style="min-width: 240px">
+            <label for="r-filter">Ռեստորան</label>
+            <select class="select" id="r-filter"></select>
+          </div>
+          <button type="button" class="btn btn-gold" id="new-booking-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Նոր ամրագրում
+          </button>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist" aria-label="Վահանակի բաժիններ" id="tabs">
+        <span class="tab-ink" id="tab-ink" aria-hidden="true"></span>
+        <button class="tab" role="tab" id="tab-stats" aria-controls="panel-stats" aria-selected="true">Վիճակագրություն</button>
+        <button class="tab" role="tab" id="tab-bookings" aria-controls="panel-bookings" aria-selected="false">Ամրագրումներ <span id="pending-badge"></span></button>
+        <button class="tab" role="tab" id="tab-restaurants" aria-controls="panel-restaurants" aria-selected="false">Ռեստորաններ</button>
+        <button class="tab" role="tab" id="tab-floor" aria-controls="panel-floor" aria-selected="false">Սրահի սխեմա</button>
+      </div>
+
+      <div style="height: 28px"></div>
+
+      <!-- Վիճակագրություն -->
+      <section class="tab-panel" id="panel-stats" role="tabpanel" aria-labelledby="tab-stats">
+        <div class="kpis" id="kpis"></div>
+        <div class="charts">
+          <div class="card chart-card">
+            <h2 class="card-title">Ամրագրումներ ըստ օրերի</h2>
+            <p class="chart-sub">Նախորդ 6 օրը, այսօր և հաջորդ 7 օրը</p>
+            <div id="chart-days"></div>
+          </div>
+          <div class="card chart-card">
+            <h2 class="card-title">Ամենազբաղված ժամերը</h2>
+            <p class="chart-sub">Ակտիվ ամրագրումներ նույն 14 օրում</p>
+            <div id="chart-hours"></div>
+          </div>
+          <div class="card chart-card" id="top-card">
+            <h2 class="card-title">Ամենապահանջված ռեստորանները</h2>
+            <p class="chart-sub">Ակտիվ ամրագրումների քանակը նույն 14 օրում</p>
+            <div class="hbars" id="chart-top"></div>
+          </div>
+          <div class="card chart-card">
+            <h2 class="card-title">Կարգավիճակներ</h2>
+            <p class="chart-sub">Բոլոր ամրագրումները նույն 14 օրում</p>
+            <div class="hbars" id="chart-status"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Ամրագրումներ -->
+      <section class="tab-panel" id="panel-bookings" role="tabpanel" aria-labelledby="tab-bookings" hidden>
+        <div class="toolbar">
+          <div class="field grow">
+            <label for="b-search">Որոնել ըստ հյուրի անվան</label>
+            <input class="input" id="b-search" type="search" maxlength="50" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="b-date">Ամսաթիվ</label>
+            <input class="input" id="b-date" type="date">
+          </div>
+          <div class="field">
+            <label for="b-status">Կարգավիճակ</label>
+            <select class="select" id="b-status">
+              <option value="">Բոլորը</option>
+              <option value="pending">Սպասում է</option>
+              <option value="confirmed">Հաստատված</option>
+              <option value="rejected">Մերժված</option>
+              <option value="cancelled">Չեղարկված</option>
+            </select>
+          </div>
+          <label class="switch" style="min-height: 48px">
+            <input type="checkbox" id="b-upcoming" checked>
+            <span class="track"></span>
+            Միայն առաջիկաները
+          </label>
+          <button type="button" class="btn" id="b-clear">Մաքրել</button>
+        </div>
+        <p class="muted" id="b-stats" style="font-size: 14px; margin-bottom: 14px"></p>
+        <div class="card" style="padding: 8px 14px">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Հյուր</th>
+                  <th>Ռեստորան</th>
+                  <th>Օր</th>
+                  <th>Ժամ</th>
+                  <th>Հյուրեր</th>
+                  <th>Սեղան</th>
+                  <th>Կարգավիճակ</th>
+                  <th>Գործողություններ</th>
+                </tr>
+              </thead>
+              <tbody id="b-body"></tbody>
+            </table>
+          </div>
+          <div id="b-empty" hidden></div>
+        </div>
+      </section>
+
+      <!-- Ռեստորաններ -->
+      <section class="tab-panel" id="panel-restaurants" role="tabpanel" aria-labelledby="tab-restaurants" hidden>
+        <div class="toolbar" style="justify-content: space-between; align-items: center">
+          <p class="muted" id="r-count"></p>
+          <button type="button" class="btn btn-gold btn-sm" id="add-restaurant-btn" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Ավելացնել ռեստորան
+          </button>
+        </div>
+        <div class="admin-r-list" id="r-list"></div>
+      </section>
+
+      <!-- Սրահի սխեմա -->
+      <section class="tab-panel" id="panel-floor" role="tabpanel" aria-labelledby="tab-floor" hidden>
+        <div class="editor-layout">
+          <div>
+            <div id="editor-floor"></div>
+            <p class="muted" style="font-size: 13px; margin-top: 12px">
+              Քաշեք սեղանները մկնիկով կամ մատով։ Ընտրված սեղանը կարելի է տեղափոխել սլաքներով (Shift՝ ավելի արագ), իսկ Delete-ով՝ հեռացնել։
+            </p>
+          </div>
+          <aside class="editor-panel">
+            <div class="card" style="padding: 22px">
+              <h3 class="card-title" style="font-size: 22px; margin-bottom: 14px">Նոր սեղան</h3>
+              <div class="field" style="margin-bottom: 14px">
+                <label>Ձև</label>
+                <div class="shape-picker" id="new-shape" role="group" aria-label="Սեղանի ձև">
+                  <button type="button" class="s-round" data-shape="round" aria-label="Կլոր" aria-pressed="true"><i></i></button>
+                  <button type="button" class="s-square" data-shape="square" aria-label="Քառակուսի" aria-pressed="false"><i></i></button>
+                  <button type="button" class="s-rect" data-shape="rect" aria-label="Ուղղանկյուն" aria-pressed="false"><i></i></button>
+                </div>
+              </div>
+              <div class="field" style="margin-bottom: 16px">
+                <label for="new-seats">Տեղերի քանակ</label>
+                <input class="input" id="new-seats" type="number" min="1" max="20" value="4">
+              </div>
+              <button type="button" class="btn btn-block" id="add-table-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                Ավելացնել սեղան
+              </button>
+            </div>
+
+            <div class="card" style="padding: 22px" id="sel-card" hidden>
+              <h3 class="card-title" style="font-size: 22px; margin-bottom: 14px">Ընտրված սեղան</h3>
+              <div class="form-grid" style="grid-template-columns: 1fr 1fr; margin-bottom: 14px">
+                <div class="field">
+                  <label for="sel-label">Անուն</label>
+                  <input class="input" id="sel-label" type="text" maxlength="10">
+                </div>
+                <div class="field">
+                  <label for="sel-seats">Տեղեր</label>
+                  <input class="input" id="sel-seats" type="number" min="1" max="20">
+                </div>
+              </div>
+              <div class="field" style="margin-bottom: 14px">
+                <label>Ձև</label>
+                <div class="shape-picker" id="sel-shape" role="group" aria-label="Սեղանի ձև">
+                  <button type="button" class="s-round" data-shape="round" aria-label="Կլոր"><i></i></button>
+                  <button type="button" class="s-square" data-shape="square" aria-label="Քառակուսի"><i></i></button>
+                  <button type="button" class="s-rect" data-shape="rect" aria-label="Ուղղանկյուն"><i></i></button>
+                </div>
+              </div>
+              <div style="display:flex; gap:8px">
+                <button type="button" class="btn btn-sm" id="sel-rotate" style="flex:1">Պտտել 90°</button>
+                <button type="button" class="btn btn-sm btn-danger" id="sel-delete" style="flex:1">Հեռացնել</button>
+              </div>
+            </div>
+
+            <p class="form-error" id="floor-error" role="alert"></p>
+            <button type="button" class="btn btn-gold btn-block" id="save-floor-btn" disabled>Պահպանել սխեման</button>
+            <button type="button" class="btn btn-block" id="reset-floor-btn" disabled>Չեղարկել փոփոխությունները</button>
+          </aside>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer id="site-footer"></footer>
+
+  <script src="/js/core.js"></script>
+  <script src="/js/floorplan.js"></script>
+  <script src="/js/charts.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
