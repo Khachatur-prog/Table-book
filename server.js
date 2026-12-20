@@ -1,13 +1,13 @@
 'use strict';
 
-// TableBook սերվեր՝ էջեր, գրանցում, մուտք, պրոֆիլ և դուրս գալ (Express + SQLite)
+// TableBook սերվեր՝ էջեր, գրանցում, մուտք, պրոֆիլ, դուրս գալ,
+// ամրագրումներ և դերեր (ադմինիստրատոր / օգտատեր) (Express + SQLite)
 
-const fs = require('node:fs');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
 const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
+const { openDatabase } = require('./db/database');
 
 // Կարդում ենք .env ֆայլը, եթե այն կա (Node.js-ի ներկառուցված հնարավորություն)
 try {
@@ -30,32 +30,47 @@ if (!SESSION_SECRET || SESSION_SECRET.length < 32) {
 }
 
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DATA_DIR = path.join(__dirname, 'data');
-const DB_PATH = path.join(DATA_DIR, 'tablebook.db');
-const SCHEMA_PATH = path.join(__dirname, 'db', 'schema.sql');
 
 // ================= Տվյալների բազա =================
 
-fs.mkdirSync(DATA_DIR, { recursive: true });
-const db = new DatabaseSync(DB_PATH);
-
-// Եթե users աղյուսակը դեռ չկա (բազան նոր է), ստեղծում ենք այն db/schema.sql-ից
-const hasUsersTable = db
-  .prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'users'")
-  .get();
-if (!hasUsersTable) {
-  db.exec(fs.readFileSync(SCHEMA_PATH, 'utf8'));
-  console.log('Ստեղծվեց data/tablebook.db բազան db/schema.sql-ից');
+// Բացում ենք բազան․ նոր բազան ստեղծվում է db/schema.sql-ից, իսկ հինը թարմացվում է՝ առանց տվյալները կորցնելու
+const { db, created, backupPath } = openDatabase();
+if (created) {
+  console.log('Ստեղծվեց տվյալների բազան db/schema.sql-ից');
+}
+if (backupPath) {
+  console.log('Բազան թարմացվեց (դերեր և ամրագրումներ)։ Հին տարբերակի պատճենը՝ ' +
+    path.relative(__dirname, backupPath));
 }
 
 // Բոլոր հարցումները պարամետրացված են (?)․ օգտատիրոջ տվյալները երբեք չեն միացվում SQL տեքստին
 const sql = {
   emailExists: db.prepare('SELECT 1 FROM users WHERE email = ?'),
   findForLogin: db.prepare('SELECT id, password_hash FROM users WHERE email = ?'),
-  findProfile: db.prepare('SELECT first_name, last_name, email, telephone FROM users WHERE id = ?'),
+  findProfile: db.prepare('SELECT id, first_name, last_name, email, telephone, role FROM users WHERE id = ?'),
   insertUser: db.prepare(
     'INSERT INTO users (first_name, last_name, email, telephone, password_hash) VALUES (?, ?, ?, ?, ?)'
-  )
+  ),
+
+  // Ամրագրումներ
+  busyTables: db.prepare(
+    "SELECT table_number FROM bookings WHERE booking_date = ? AND booking_time = ? " +
+    "AND status IN ('pending', 'confirmed') AND id <> ?"
+  ),
+  findBooking: db.prepare('SELECT * FROM bookings WHERE id = ?'),
+  insertBooking: db.prepare(
+    'INSERT INTO bookings (user_id, guest_name, telephone, booking_date, booking_time, guests, table_number) ' +
+    'VALUES (?, ?, ?, ?, ?, ?, ?)'
+  ),
+  updateBooking: db.prepare(
+    'UPDATE bookings SET guest_name = ?, telephone = ?, booking_date = ?, booking_time = ?, guests = ?, ' +
+    "table_number = ?, status = ?, updated_at = datetime('now') WHERE id = ?"
+  ),
+  setBookingStatus: db.prepare("UPDATE bookings SET status = ?, updated_at = datetime('now') WHERE id = ?"),
+  deleteBooking: db.prepare('DELETE FROM bookings WHERE id = ?'),
+  latestOwnBooking: db.prepare('SELECT * FROM bookings WHERE user_id = ? ORDER BY id DESC LIMIT 1'),
+  countAll: db.prepare('SELECT status, COUNT(*) AS total FROM bookings GROUP BY status'),
+  countOwn: db.prepare('SELECT status, COUNT(*) AS total FROM bookings WHERE user_id = ? GROUP BY status')
 };
 
 // ================= Ստուգումներ =================
@@ -101,6 +116,152 @@ function validateRegistration(data) {
   return errors;
 }
 
+// ================= Ամրագրումների կանոններ =================
+
+// Սրճարանի 10 սեղանները՝ համարը → տարողություն (նույնն է, ինչ գլխավոր էջում)
+const TABLE_SEATS = { 1: 2, 2: 2, 3: 2, 4: 4, 5: 4, 6: 4, 7: 4, 8: 6, 9: 6, 10: 8 };
+
+// Աշխատանքային ժամերը
+const TIMES = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00',
+  '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
+
+const STATUSES = ['pending', 'confirmed', 'rejected', 'cancelled'];
+const ACTIVE_STATUSES = ['pending', 'confirmed']; // միայն սրանք են զբաղեցնում սեղանը
+
+const BOOKING_MESSAGES = {
+  loginRequired: 'Ամրագրելու համար նախ մուտք գործեք։',
+  name: 'Գրեք ձեր անունը։',
+  phone: 'Գրեք ճիշտ հեռախոսահամար (օրինակ՝ +374 91 123456)։',
+  date: 'Ընտրեք օրը։',
+  pastDate: 'Չի կարելի ամրագրել անցած օրվա համար։',
+  time: 'Ընտրեք ժամը։',
+  pastTime: 'Այս ժամն արդեն անցել է, ընտրեք ավելի ուշ ժամ։',
+  guests: 'Հյուրերի քանակը պետք է լինի 1-ից 8։',
+  table: 'Ընտրեք ազատ սեղան։',
+  tooSmall: 'Այս սեղանը փոքր է ձեր խմբի համար։',
+  busy: 'Այս սեղանն արդեն ամրագրված է այդ օրը և ժամին։ Ընտրեք այլ սեղան։',
+  confirmBusy: 'Չի կարելի հաստատել. սեղանն այդ ժամին արդեն ամրագրված է ուրիշի կողմից։',
+  notFound: 'Ամրագրումը չի գտնվել։',
+  forbidden: 'Դուք իրավունք չունեք այս գործողության համար։',
+  notEditable: 'Այս ամրագրումն այլևս հնարավոր չէ փոխել։',
+  notCancellable: 'Այս ամրագրումն այլևս հնարավոր չէ չեղարկել։',
+  cancelledStatus: 'Չեղարկված ամրագրման կարգավիճակը հնարավոր չէ փոխել։',
+  badFilter: 'Ֆիլտրի սխալ արժեք։'
+};
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const BOOKING_PHONE_RE = /^[+0-9\s()-]+$/;
+
+// Ամսաթիվը և ժամը սերվերի տեղական ժամով (սրճարանի ժամով)
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function todayString() {
+  const d = new Date();
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function nowTimeString() {
+  const d = new Date();
+  return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+}
+
+// Ստուգում է, որ «ՏՏՏՏ-ԱԱ-ՕՕ»-ն իրական օր է (օր.՝ 2026-02-31-ը սխալ է)
+function isValidDate(value) {
+  if (!DATE_RE.test(value)) return false;
+  const parts = value.split('-').map(Number);
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
+  return d.getUTCFullYear() === parts[0] && d.getUTCMonth() === parts[1] - 1 && d.getUTCDate() === parts[2];
+}
+
+// Արդյոք օրը և ժամն արդեն անցել են
+function isPast(date, time) {
+  const today = todayString();
+  return date < today || (date === today && time <= nowTimeString());
+}
+
+// Ստուգում է ամրագրման տվյալները։ Վերադարձնում է { error } կամ { value }
+function validateBooking(body, allowPast) {
+  const value = {
+    name: asText(body.name).trim(),
+    phone: asText(body.phone).trim(),
+    date: asText(body.date),
+    time: asText(body.time),
+    guests: body.guests,
+    table: body.table
+  };
+  const phoneDigits = value.phone.replace(/\D/g, '').length;
+
+  if (value.name.length < 2 || value.name.length > 50) return { error: BOOKING_MESSAGES.name };
+  if (!BOOKING_PHONE_RE.test(value.phone) || phoneDigits < 8 || phoneDigits > 15) {
+    return { error: BOOKING_MESSAGES.phone };
+  }
+  if (!isValidDate(value.date)) return { error: BOOKING_MESSAGES.date };
+  if (!allowPast && value.date < todayString()) return { error: BOOKING_MESSAGES.pastDate };
+  if (!TIMES.includes(value.time)) return { error: BOOKING_MESSAGES.time };
+  if (!allowPast && isPast(value.date, value.time)) return { error: BOOKING_MESSAGES.pastTime };
+  if (!Number.isInteger(value.guests) || value.guests < 1 || value.guests > 8) {
+    return { error: BOOKING_MESSAGES.guests };
+  }
+  if (!Number.isInteger(value.table) || !TABLE_SEATS[value.table]) return { error: BOOKING_MESSAGES.table };
+  if (value.guests > TABLE_SEATS[value.table]) return { error: BOOKING_MESSAGES.tooSmall };
+  return { value: value };
+}
+
+// ================= Իրավունքներ =================
+
+function isAdmin(user) {
+  return Boolean(user) && user.role === 'admin';
+}
+
+// Ադմինիստրատորը կառավարում է բոլոր ամրագրումները, օգտատերը՝ միայն իրենները
+function canManage(user, booking) {
+  return isAdmin(user) || booking.user_id === user.id;
+}
+
+// Փոխել կամ չեղարկել կարելի է միայն ակտիվ ամրագրումը։
+// Սովորական օգտատերը չի կարող փոխել արդեն անցած ամրագրումը, ադմինիստրատորը՝ կարող է։
+function canModify(user, booking) {
+  if (!ACTIVE_STATUSES.includes(booking.status)) return false;
+  return isAdmin(user) || !isPast(booking.booking_date, booking.booking_time);
+}
+
+function isUniqueError(err) {
+  return /UNIQUE constraint failed/.test(err && err.message);
+}
+
+// Բազայի տողը դարձնում ենք էջի համար հարմար օբյեկտ (առանց ավելորդ տվյալների)
+function toClientBooking(row, user) {
+  const result = {
+    id: row.id,
+    name: row.guest_name,
+    phone: row.telephone,
+    date: row.booking_date,
+    time: row.booking_time,
+    guests: row.guests,
+    table: row.table_number,
+    status: row.status,
+    mine: row.user_id === user.id,
+    canEdit: canModify(user, row),
+    canCancel: canModify(user, row)
+  };
+  // Ադմինիստրատորը տեսնում է նաև, թե որ հաշվից է արված ամրագրումը
+  if (isAdmin(user) && row.owner_email) result.ownerEmail = row.owner_email;
+  return result;
+}
+
+// Կարգավիճակների քանակը՝ { pending: 2, confirmed: 1, ... }
+function toCounts(rows) {
+  const counts = { total: 0 };
+  STATUSES.forEach(function (status) { counts[status] = 0; });
+  rows.forEach(function (row) {
+    counts[row.status] = row.total;
+    counts.total += row.total;
+  });
+  return counts;
+}
+
 // ================= Սեսիա =================
 
 // Նոր սեսիա ենք սկսում (regenerate), որ մուտքից առաջ եղած սեսիայի նույնացուցիչը չօգտագործվի
@@ -116,11 +277,52 @@ function startSession(req, userId) {
   });
 }
 
-// Վերադարձնում է մուտք գործած օգտատիրոջ տվյալները բազայից (առանց գաղտնաբառի հեշի) կամ null
+// Վերադարձնում է մուտք գործած օգտատիրոջ տվյալները բազայից (առանց գաղտնաբառի հեշի) կամ null։
+// Դերը ամեն հարցման ժամանակ կարդում ենք բազայից, ուստի դերի փոփոխությունը գործում է անմիջապես
 function currentUser(req) {
   const userId = req.session && req.session.userId;
   if (!userId) return null;
   return sql.findProfile.get(userId) || null;
+}
+
+// Թույլ է տալիս շարունակել միայն մուտք գործած օգտատիրոջը
+function requireUser(req, res, next) {
+  req.user = currentUser(req);
+  if (!req.user) {
+    return res.status(401).json({ errors: { form: BOOKING_MESSAGES.loginRequired } });
+  }
+  next();
+}
+
+// Թույլ է տալիս շարունակել միայն ադմինիստրատորին (requireUser-ից հետո)
+function requireAdmin(req, res, next) {
+  if (!isAdmin(req.user)) {
+    return res.status(403).json({ errors: { form: BOOKING_MESSAGES.forbidden } });
+  }
+  next();
+}
+
+// Գտնում է URL-ի :id ամրագրումը և ստուգում, որ օգտատերը կարող է այն կառավարել
+function loadOwnBooking(req, res, next) {
+  const id = Number(req.params.id);
+  const booking = Number.isInteger(id) && id > 0 ? sql.findBooking.get(id) : null;
+  if (!booking) {
+    return res.status(404).json({ errors: { form: BOOKING_MESSAGES.notFound } });
+  }
+  if (!canManage(req.user, booking)) {
+    return res.status(403).json({ errors: { form: BOOKING_MESSAGES.forbidden } });
+  }
+  req.booking = booking;
+  next();
+}
+
+// Փոփոխող հարցումները (POST, PATCH, DELETE) ընդունում ենք միայն JSON տեսքով։
+// Այդպես այլ կայքի սովորական ձևը չի կարող մեր անունից ամրագրում փոխել կամ չեղարկել
+function requireJson(req, res, next) {
+  if (req.method !== 'GET' && !req.is('application/json')) {
+    return res.status(415).json({ errors: { form: MESSAGES.badRequest } });
+  }
+  next();
 }
 
 // Սխալ էլ. փոստով մուտքի ժամանակ էլ ենք bcrypt ստուգում անում, որ պատասխանի ժամանակից
@@ -218,7 +420,8 @@ app.get('/api/me', function (req, res) {
       firstName: user.first_name,
       lastName: user.last_name,
       email: user.email,
-      telephone: user.telephone
+      telephone: user.telephone,
+      role: user.role
     }
   });
 });
@@ -230,6 +433,166 @@ app.post('/api/logout', function (req, res, next) {
     res.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'lax', secure: COOKIE_SECURE, path: '/' });
     res.json({ ok: true });
   });
+});
+
+// ================= Ամրագրումների API =================
+
+app.use('/api/bookings', requireJson);
+
+// Զբաղված սեղանները տվյալ օրը և ժամին։ Անձնական տվյալներ չի վերադարձնում, ուստի հասանելի է բոլորին։
+// except-ով կարելի է բաց թողնել այն ամրագրումը, որը հենց հիմա փոխվում է
+app.get('/api/availability', function (req, res) {
+  res.set('Cache-Control', 'no-store');
+  const date = asText(req.query.date);
+  const time = asText(req.query.time);
+  if (!isValidDate(date) || !TIMES.includes(time)) {
+    return res.status(400).json({ errors: { form: MESSAGES.badRequest } });
+  }
+
+  // except-ը հաշվի ենք առնում միայն, եթե օգտատերը իրավունք ունի այդ ամրագրման վրա
+  let exceptId = 0;
+  const user = currentUser(req);
+  const exceptBooking = user && Number(req.query.except) > 0 ? sql.findBooking.get(Number(req.query.except)) : null;
+  if (exceptBooking && canManage(user, exceptBooking)) exceptId = exceptBooking.id;
+
+  const busy = sql.busyTables.all(date, time, exceptId).map(function (row) { return row.table_number; });
+  res.json({ busy: busy });
+});
+
+// Ամրագրումների ցուցակ՝ որոնմամբ և ֆիլտրերով։
+// scope=mine՝ միայն իմ ամրագրումները, scope=all՝ բոլորը (միայն ադմինիստրատորի համար)
+app.get('/api/bookings', requireUser, function (req, res) {
+  res.set('Cache-Control', 'no-store');
+  const scope = req.query.scope === 'all' ? 'all' : 'mine';
+  if (scope === 'all' && !isAdmin(req.user)) {
+    return res.status(403).json({ errors: { form: BOOKING_MESSAGES.forbidden } });
+  }
+
+  const search = asText(req.query.q).trim();
+  const date = asText(req.query.date);
+  const status = asText(req.query.status);
+  if (search.length > 50 || (date && !isValidDate(date)) || (status && !STATUSES.includes(status))) {
+    return res.status(400).json({ errors: { form: BOOKING_MESSAGES.badFilter } });
+  }
+
+  // Պայմանները հաստատուն տեքստեր են, իսկ օգտատիրոջ արժեքները գնում են միայն ? պարամետրերով
+  const where = [];
+  const params = [];
+  if (scope === 'mine') {
+    where.push('b.user_id = ?');
+    params.push(req.user.id);
+  }
+  if (search) {
+    where.push('instr(hy_lower(b.guest_name), ?) > 0');
+    params.push(search.toLocaleLowerCase('hy'));
+  }
+  if (date) {
+    where.push('b.booking_date = ?');
+    params.push(date);
+  }
+  if (status) {
+    where.push('b.status = ?');
+    params.push(status);
+  }
+
+  // Սրճարանի վահանակում՝ ըստ ամսաթվի աճման, իսկ «Իմ ամրագրումներ»-ում՝ նորերը վերևում
+  const order = scope === 'all'
+    ? 'b.booking_date ASC, b.booking_time ASC, b.table_number ASC'
+    : 'b.booking_date DESC, b.booking_time DESC, b.id DESC';
+
+  const query =
+    'SELECT b.*, u.email AS owner_email FROM bookings b JOIN users u ON u.id = b.user_id' +
+    (where.length ? ' WHERE ' + where.join(' AND ') : '') +
+    ' ORDER BY ' + order;
+
+  const rows = db.prepare(query).all(...params);
+  const countRows = scope === 'all' ? sql.countAll.all() : sql.countOwn.all(req.user.id);
+  const latest = scope === 'mine' ? sql.latestOwnBooking.get(req.user.id) : null;
+
+  res.json({
+    bookings: rows.map(function (row) { return toClientBooking(row, req.user); }),
+    counts: toCounts(countRows),
+    latest: latest ? toClientBooking(latest, req.user) : null
+  });
+});
+
+// Նոր ամրագրում (միայն մուտք գործած օգտատիրոջ համար)
+app.post('/api/bookings', requireUser, function (req, res) {
+  const check = validateBooking(req.body || {}, false);
+  if (check.error) return res.status(400).json({ errors: { form: check.error } });
+  const b = check.value;
+
+  let result;
+  try {
+    result = sql.insertBooking.run(req.user.id, b.name, b.phone, b.date, b.time, b.guests, b.table);
+  } catch (err) {
+    // Բազայի եզակի ինդեքսը թույլ չի տալիս նույն սեղանի կրկնակի ամրագրում
+    if (isUniqueError(err)) return res.status(409).json({ errors: { form: BOOKING_MESSAGES.busy } });
+    throw err;
+  }
+
+  const booking = sql.findBooking.get(Number(result.lastInsertRowid));
+  res.status(201).json({ booking: toClientBooking(booking, req.user) });
+});
+
+// Ամրագրման փոփոխություն (իր ամրագրումը՝ օգտատիրոջ համար, ցանկացածը՝ ադմինիստրատորի համար)
+app.patch('/api/bookings/:id', requireUser, loadOwnBooking, function (req, res) {
+  const booking = req.booking;
+  if (!canModify(req.user, booking)) {
+    return res.status(409).json({ errors: { form: BOOKING_MESSAGES.notEditable } });
+  }
+
+  const admin = isAdmin(req.user);
+  const check = validateBooking(req.body || {}, admin);
+  if (check.error) return res.status(400).json({ errors: { form: check.error } });
+  const b = check.value;
+
+  // Օգտատիրոջ փոփոխած ամրագրումը նորից սպասում է սրճարանի հաստատմանը
+  const newStatus = admin ? booking.status : 'pending';
+
+  try {
+    sql.updateBooking.run(b.name, b.phone, b.date, b.time, b.guests, b.table, newStatus, booking.id);
+  } catch (err) {
+    if (isUniqueError(err)) return res.status(409).json({ errors: { form: BOOKING_MESSAGES.busy } });
+    throw err;
+  }
+
+  res.json({ booking: toClientBooking(sql.findBooking.get(booking.id), req.user) });
+});
+
+// Ամրագրման չեղարկում։ Ամրագրումը չի ջնջվում, այլ ստանում է «Չեղարկված» կարգավիճակը
+app.post('/api/bookings/:id/cancel', requireUser, loadOwnBooking, function (req, res) {
+  if (!canModify(req.user, req.booking)) {
+    return res.status(409).json({ errors: { form: BOOKING_MESSAGES.notCancellable } });
+  }
+  sql.setBookingStatus.run('cancelled', req.booking.id);
+  res.json({ booking: toClientBooking(sql.findBooking.get(req.booking.id), req.user) });
+});
+
+// Հաստատել կամ մերժել (միայն ադմինիստրատոր)
+app.post('/api/bookings/:id/status', requireUser, requireAdmin, loadOwnBooking, function (req, res) {
+  const status = asText((req.body || {}).status);
+  if (status !== 'confirmed' && status !== 'rejected') {
+    return res.status(400).json({ errors: { form: MESSAGES.badRequest } });
+  }
+  if (req.booking.status === 'cancelled') {
+    return res.status(409).json({ errors: { form: BOOKING_MESSAGES.cancelledStatus } });
+  }
+
+  try {
+    sql.setBookingStatus.run(status, req.booking.id);
+  } catch (err) {
+    // Մերժվածը նորից հաստատելիս սեղանը կարող է արդեն զբաղված լինել ուրիշի կողմից
+    if (isUniqueError(err)) return res.status(409).json({ errors: { form: BOOKING_MESSAGES.confirmBusy } });
+    throw err;
+  }
+  res.json({ booking: toClientBooking(sql.findBooking.get(req.booking.id), req.user) });
+});
+
+// Ամրագրման ջնջում (միայն ադմինիստրատոր)
+app.delete('/api/bookings/:id', requireUser, requireAdmin, loadOwnBooking, function (req, res) {
+  sql.deleteBooking.run(req.booking.id);
+  res.json({ ok: true });
 });
 
 // Անհայտ API հասցե

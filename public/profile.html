@@ -33,8 +33,13 @@
           <dt>Հեռախոսահամար</dt>
           <dd id="profile-telephone"></dd>
         </div>
+        <div>
+          <dt>Դեր</dt>
+          <dd id="profile-role"></dd>
+        </div>
       </dl>
 
+      <p class="profile-links"><a href="/#my-bookings">Իմ ամրագրումները</a></p>
       <p class="form-error" id="profile-error" role="alert"></p>
       <button type="button" class="wide" id="logout-btn">Դուրս գալ</button>
     </main>
@@ -67,6 +72,8 @@
           document.getElementById('profile-last-name').textContent = data.user.lastName;
           document.getElementById('profile-email').textContent = data.user.email;
           document.getElementById('profile-telephone').textContent = data.user.telephone;
+          document.getElementById('profile-role').textContent =
+            data.user.role === 'admin' ? 'Ադմինիստրատոր' : 'Օգտատեր';
           profileEl.hidden = false;
           errorEl.textContent = '';
         })

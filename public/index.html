@@ -22,6 +22,7 @@
       --ok-text: #1a7f37;
       --err-bg: #fbe9e9;
       --err-text: #b42318;
+      --link: #2f6fdb;
     }
 
     body.dark {
@@ -38,6 +39,7 @@
       --ok-text: #5fd17a;
       --err-bg: #3a1a1a;
       --err-text: #ff7b72;
+      --link: #7aa7ff;
     }
 
     * {
@@ -336,7 +338,7 @@
 
     .bookings th,
     .bookings td {
-      padding: 8px 6px;
+      padding: 8px 5px;
       border-bottom: 1px solid var(--border);
       text-align: left;
       vertical-align: middle;
@@ -365,6 +367,62 @@
     .status.pending { color: var(--muted); }
     .status.confirmed { color: var(--ok-text); }
     .status.rejected { color: var(--err-text); }
+    .status.cancelled { color: var(--muted); border-style: dashed; }
+
+    /* ---------- Մուտքի հուշում, ձևի կոճակներ, որոնում և ֆիլտրեր ---------- */
+    .notice {
+      margin: 0 0 16px;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--info-bg);
+    }
+
+    .notice a {
+      color: var(--link);
+    }
+
+    .notice[hidden],
+    section[hidden] {
+      display: none;
+    }
+
+    .form-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 8px;
+    }
+
+    .secondary {
+      margin-top: 12px;
+      padding: 10px 20px;
+      font-size: 15px;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr auto;
+      gap: 10px 12px;
+      align-items: end;
+      margin: 0 0 12px;
+    }
+
+    .filters button {
+      min-height: 38px;
+    }
+
+    /* Ադմինիստրատորի վահանակում՝ որ հաշվից է արված ամրագրումը։
+       Համակարգչում այն երևում է անվան վրա մկնիկը պահելիս, իսկ հեռախոսի քարտերում՝ անվան տակ */
+    .owner {
+      display: none;
+      font-size: 12px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .message.cancelled {
+      color: var(--muted);
+    }
 
     .actions {
       display: flex;
@@ -442,8 +500,26 @@
         grid-template-columns: repeat(3, 1fr);
       }
 
-      .primary {
+      .primary,
+      .secondary {
         width: 100%;
+        min-height: 44px;
+      }
+
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .filters button {
+        min-height: 44px;
+      }
+
+      .actions button {
+        min-height: 36px;
+      }
+
+      .owner {
+        display: block;
       }
 
       /* Աղյուսակի տողերը դառնում են քարտեր */
@@ -525,7 +601,10 @@
       </section>
 
       <section id="booking">
-        <h2>Ամրագրել սեղան</h2>
+        <h2 id="booking-title">Ամրագրել սեղան</h2>
+        <p class="notice" id="login-notice" hidden>
+          Ամրագրելու համար <a href="/login">մուտք գործեք</a> կամ <a href="/register">գրանցվեք</a>։
+        </p>
         <form id="booking-form" novalidate>
           <div class="form-grid">
             <div class="field">
@@ -558,15 +637,87 @@
           <div class="tables" id="tables"></div>
           <p class="hint" id="tables-hint"></p>
 
+          <p class="hint" id="edit-hint" hidden>Փոփոխելուց հետո ամրագրումը նորից կսպասի սրճարանի հաստատմանը։</p>
           <p class="error" id="form-error" role="alert"></p>
-          <button type="submit" class="primary">Ամրագրել</button>
+          <div class="form-buttons">
+            <button type="submit" class="primary" id="submit-btn">Ամրագրել</button>
+            <button type="button" class="secondary" id="cancel-edit-btn" hidden>Թողնել առանց փոփոխության</button>
+          </div>
         </form>
 
         <div class="message" id="guest-message" aria-live="polite" hidden></div>
       </section>
 
-      <section id="dashboard">
+      <!-- Մուտք գործած օգտատիրոջ ամրագրումների պատմությունը -->
+      <section id="my-bookings" hidden>
+        <h2>Իմ ամրագրումները</h2>
+        <div class="filters">
+          <div class="field">
+            <label for="my-search">Որոնել ըստ անվան</label>
+            <input id="my-search" type="search" maxlength="50" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="my-date">Ամսաթիվ</label>
+            <input id="my-date" type="date">
+          </div>
+          <div class="field">
+            <label for="my-status">Կարգավիճակ</label>
+            <select id="my-status">
+              <option value="">Բոլորը</option>
+              <option value="pending">Սպասում է</option>
+              <option value="confirmed">Հաստատված</option>
+              <option value="rejected">Մերժված</option>
+              <option value="cancelled">Չեղարկված</option>
+            </select>
+          </div>
+          <button type="button" id="my-clear">Մաքրել</button>
+        </div>
+        <p class="stats" id="my-stats"></p>
+        <p class="error" id="my-error" role="alert"></p>
+        <div class="table-wrap" id="my-wrap">
+          <table class="bookings">
+            <thead>
+              <tr>
+                <th>Հաճախորդ</th>
+                <th>Հեռախոս</th>
+                <th>Ամսաթիվ</th>
+                <th>Ժամ</th>
+                <th>Հյուրեր</th>
+                <th>Սեղան</th>
+                <th>Կարգավիճակ</th>
+                <th>Գործողություններ</th>
+              </tr>
+            </thead>
+            <tbody id="my-body"></tbody>
+          </table>
+        </div>
+        <p class="empty" id="my-empty">Դուք դեռ ամրագրումներ չունեք։</p>
+      </section>
+
+      <!-- Սրճարանի վահանակը երևում է միայն ադմինիստրատորին -->
+      <section id="dashboard" hidden>
         <h2>Սրճարանի վահանակ</h2>
+        <div class="filters">
+          <div class="field">
+            <label for="all-search">Որոնել ըստ անվան</label>
+            <input id="all-search" type="search" maxlength="50" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="all-date">Ամսաթիվ</label>
+            <input id="all-date" type="date">
+          </div>
+          <div class="field">
+            <label for="all-status">Կարգավիճակ</label>
+            <select id="all-status">
+              <option value="">Բոլորը</option>
+              <option value="pending">Սպասում է</option>
+              <option value="confirmed">Հաստատված</option>
+              <option value="rejected">Մերժված</option>
+              <option value="cancelled">Չեղարկված</option>
+            </select>
+          </div>
+          <button type="button" id="all-clear">Մաքրել</button>
+        </div>
         <p class="stats" id="stats"></p>
         <p class="error" id="dashboard-error" role="alert"></p>
         <div class="table-wrap" id="bookings-wrap">
@@ -611,7 +762,12 @@
       { name: 'Ամրագրումների ցուցակ', description: 'Սրճարանը տեսնում է բոլոր նոր ամրագրումները', done: true },
       { name: 'Սեղանների ընտրություն', description: 'Հյուրը տեսնում է ազատ սեղանները և ընտրում իրեն հարմարը', done: true },
       { name: 'Սրճարանի վահանակ', description: 'Սրճարանի տերը մեկ էջում կառավարում է բոլոր ամրագրումները', done: true },
-      { name: 'Հաստատման հաղորդագրություն', description: 'Հյուրը ստանում է հաղորդագրություն, երբ ամրագրումը հաստատվում է', done: true }
+      { name: 'Հաստատման հաղորդագրություն', description: 'Հյուրը ստանում է հաղորդագրություն, երբ ամրագրումը հաստատվում է', done: true },
+      { name: 'Ամրագրման փոփոխություն', description: 'Հյուրը կարող է փոխել իր ամրագրման օրը, ժամը, սեղանը և այլ տվյալներ', done: true },
+      { name: 'Ամրագրման չեղարկում', description: 'Հյուրը կարող է չեղարկել իր ամրագրումը', done: true },
+      { name: 'Իմ ամրագրումները', description: 'Ամեն օգտատեր տեսնում է իր ամրագրումների պատմությունը', done: true },
+      { name: 'Որոնում և ֆիլտրեր', description: 'Ամրագրումների որոնում ըստ անվան, ամսաթվի և կարգավիճակի', done: true },
+      { name: 'Ադմինիստրատոր և օգտատեր', description: 'Օգտատերը կառավարում է միայն իր ամրագրումները, ադմինիստրատորը՝ բոլորը', done: true }
     ];
 
     // Վերադարձնում է պատրաստ հնարավորությունների քանակը
@@ -646,6 +802,8 @@
       'Պատրաստ է ' + countDone(features) + ' հնարավորություն ' + features.length + '-ից';
 
     // ================= Ամրագրման համակարգ =================
+    // Ամրագրումները պահվում են սերվերի SQLite բազայում։ Էջը դրանք ստանում և փոխում է /api/... հարցումներով,
+    // իսկ թե ով ինչ կարող է անել (օգտատեր, թե ադմինիստրատոր), ստուգում է սերվերը։
 
     // Սրճարանի 10 սեղանները՝ համարով և տարողությամբ (առավելագույն հյուրերի քանակ)
     const TABLES = [
@@ -665,26 +823,27 @@
     const TIMES = ['10:00', '11:00', '12:00', '13:00', '14:00', '15:00',
                    '16:00', '17:00', '18:00', '19:00', '20:00', '21:00'];
 
-    // localStorage-ի բանալիները
-    const STORAGE_KEY = 'tablebook-bookings';
-    const LAST_BOOKING_KEY = 'tablebook-last-booking';
-
     // Կարգավիճակների հայերեն անունները
     const STATUS_TEXT = {
       pending: 'Սպասում է',
       confirmed: 'Հաստատված',
-      rejected: 'Մերժված'
+      rejected: 'Մերժված',
+      cancelled: 'Չեղարկված'
     };
 
     // Հյուրին ցուցադրվող հաղորդագրությունները՝ ըստ կարգավիճակի
     const GUEST_MESSAGES = {
       pending: 'Ձեր ամրագրումն ընդունվել է և սպասում է հաստատման։',
       confirmed: 'Ձեր ամրագրումը հաստատված է։',
-      rejected: 'Ձեր ամրագրումը մերժվել է։'
+      rejected: 'Ձեր ամրագրումը մերժվել է։',
+      cancelled: 'Ձեր ամրագրումը չեղարկվել է։'
     };
 
     // Էջի տարրերը, որոնց հետ աշխատում ենք
     const form = document.getElementById('booking-form');
+    const bookingSection = document.getElementById('booking');
+    const bookingTitle = document.getElementById('booking-title');
+    const loginNotice = document.getElementById('login-notice');
     const nameInput = document.getElementById('guest-name');
     const phoneInput = document.getElementById('guest-phone');
     const dateInput = document.getElementById('booking-date');
@@ -692,59 +851,93 @@
     const guestsInput = document.getElementById('guest-count');
     const tablesEl = document.getElementById('tables');
     const tablesHint = document.getElementById('tables-hint');
+    const editHint = document.getElementById('edit-hint');
     const formError = document.getElementById('form-error');
+    const submitBtn = document.getElementById('submit-btn');
+    const cancelEditBtn = document.getElementById('cancel-edit-btn');
     const guestMessage = document.getElementById('guest-message');
-    const bookingsBody = document.getElementById('bookings-body');
-    const bookingsWrap = document.getElementById('bookings-wrap');
-    const bookingsEmpty = document.getElementById('bookings-empty');
-    const statsEl = document.getElementById('stats');
-    const dashboardError = document.getElementById('dashboard-error');
 
-    // Ապահով աշխատանք localStorage-ի հետ։ Եթե բրաուզերն այն արգելում է,
-    // տվյալները պահում ենք միայն հիշողության մեջ, որ էջը չկոտրվի
-    const memoryStore = {};
-
-    function storageGet(key) {
-      try {
-        return localStorage.getItem(key);
-      } catch (e) {
-        return key in memoryStore ? memoryStore[key] : null;
+    // Երկու ցուցակները՝ «Իմ ամրագրումները» (mine) և «Սրճարանի վահանակ» (all, միայն ադմինիստրատորի համար)
+    const lists = {
+      mine: {
+        scope: 'mine',
+        section: document.getElementById('my-bookings'),
+        body: document.getElementById('my-body'),
+        wrap: document.getElementById('my-wrap'),
+        empty: document.getElementById('my-empty'),
+        stats: document.getElementById('my-stats'),
+        error: document.getElementById('my-error'),
+        search: document.getElementById('my-search'),
+        date: document.getElementById('my-date'),
+        status: document.getElementById('my-status'),
+        clear: document.getElementById('my-clear'),
+        emptyText: 'Դուք դեռ ամրագրումներ չունեք։',
+        items: [],
+        counts: null,
+        request: 0
+      },
+      all: {
+        scope: 'all',
+        section: document.getElementById('dashboard'),
+        body: document.getElementById('bookings-body'),
+        wrap: document.getElementById('bookings-wrap'),
+        empty: document.getElementById('bookings-empty'),
+        stats: document.getElementById('stats'),
+        error: document.getElementById('dashboard-error'),
+        search: document.getElementById('all-search'),
+        date: document.getElementById('all-date'),
+        status: document.getElementById('all-status'),
+        clear: document.getElementById('all-clear'),
+        emptyText: 'Ամրագրումներ դեռ չկան։',
+        items: [],
+        counts: null,
+        request: 0
       }
+    };
+
+    let currentUser = null;       // մուտք գործած օգտատերը (կամ null)
+    let selectedTable = null;     // հյուրի ընտրած սեղանի համարը
+    let busyTables = [];          // ընտրված օրը և ժամին զբաղված սեղանների համարները
+    let availability = 'waiting'; // waiting, loading, ready կամ error
+    let availabilityRequest = 0;  // հին պատասխանները անտեսելու համար
+    let editing = null;           // այն ամրագրումը, որը հիմա փոխվում է (կամ null)
+    let latestBooking = null;     // օգտատիրոջ վերջին ամրագրումը՝ հաղորդագրության համար
+
+    function isAdmin() {
+      return Boolean(currentUser) && currentUser.role === 'admin';
     }
 
-    function storageSet(key, value) {
-      try {
-        localStorage.setItem(key, value);
-      } catch (e) {
-        memoryStore[key] = value;
+    // Հարցում է ուղարկում սերվերին և վերադարձնում պատասխանը։
+    // Սխալի դեպքում «նետում է» սխալ՝ սերվերի հայերեն հաղորդագրությամբ
+    async function api(method, url, body) {
+      const options = { method: method, credentials: 'same-origin', cache: 'no-store', headers: {} };
+      if (method !== 'GET') {
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify(body || {});
       }
-    }
 
-    function storageRemove(key) {
+      let response;
       try {
-        localStorage.removeItem(key);
+        response = await fetch(url, options);
       } catch (e) {
-        delete memoryStore[key];
+        throw new Error('Սերվերի հետ կապ չկա, փորձեք նորից։');
       }
-    }
 
-    // Կարդում է ամրագրումները localStorage-ից։ Եթե չկան կամ վնասված են՝ վերադարձնում է դատարկ ցուցակ
-    function loadBookings() {
+      let data = {};
       try {
-        const saved = JSON.parse(storageGet(STORAGE_KEY));
-        return Array.isArray(saved) ? saved : [];
+        data = await response.json();
       } catch (e) {
-        return [];
+        data = {};
       }
-    }
 
-    // Պահպանում է ամրագրումները localStorage-ում, որ էջը թարմացնելուց հետո չկորեն
-    function saveBookings() {
-      storageSet(STORAGE_KEY, JSON.stringify(bookings));
+      if (!response.ok) {
+        const message = (data.errors && data.errors.form) || 'Սերվերի սխալ, փորձեք մի փոքր ուշ։';
+        const error = new Error(message);
+        error.status = response.status;
+        throw error;
+      }
+      return data;
     }
-
-    let bookings = loadBookings();   // բոլոր ամրագրումները
-    let selectedTable = null;        // հյուրի ընտրած սեղանի համարը
 
     // Վերադարձնում է այսօրվա ամսաթիվը «ՏՏՏՏ-ԱԱ-ՕՕ» տեսքով (տեղական ժամով)
     function todayString() {
@@ -760,26 +953,9 @@
       return parts[2] + '.' + parts[1] + '.' + parts[0];
     }
 
-    // Ստեղծում է եզակի նույնացուցիչ (id) նոր ամրագրման համար
-    function makeId() {
-      return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-    }
-
     // Գտնում է սեղանը իր համարով
     function findTable(number) {
       return TABLES.find(function (table) { return table.number === number; });
-    }
-
-    // Ստուգում է՝ արդյոք սեղանը զբաղված է տվյալ օրը և ժամին։
-    // Մերժված ամրագրումները սեղանը չեն զբաղեցնում։ exceptId-ով կարելի է բաց թողնել մեկ ամրագրում։
-    function isTableBusy(tableNumber, date, time, exceptId) {
-      return bookings.some(function (b) {
-        return b.id !== exceptId &&
-          b.table === tableNumber &&
-          b.date === date &&
-          b.time === time &&
-          b.status !== 'rejected';
-      });
     }
 
     // Լրացնում է ժամերի ընտրացանկը
@@ -797,14 +973,45 @@
       });
     }
 
-    // Որոշում է սեղանի վիճակը՝ սպասում (օր/ժամ ընտրված չէ), զբաղված, փոքր, ընտրված կամ ազատ
-    function getTableState(table) {
+    // Սերվերից իմանում է, թե որ սեղաններն են զբաղված ընտրված օրը և ժամին
+    async function loadAvailability() {
       const date = dateInput.value;
       const time = timeSelect.value;
+      const requestId = ++availabilityRequest;
+
+      if (!date || !time) {
+        busyTables = [];
+        availability = 'waiting';
+        renderTables();
+        return;
+      }
+
+      availability = 'loading';
+      renderTables();
+
+      const params = new URLSearchParams({ date: date, time: time });
+      // Փոփոխելիս մեր իսկ ամրագրման սեղանը չպետք է «զբաղված» երևա
+      if (editing) params.set('except', editing.id);
+
+      try {
+        const data = await api('GET', '/api/availability?' + params.toString());
+        if (requestId !== availabilityRequest) return; // արդեն ավելի նոր հարցում կա
+        busyTables = data.busy;
+        availability = 'ready';
+      } catch (e) {
+        if (requestId !== availabilityRequest) return;
+        busyTables = [];
+        availability = 'error';
+      }
+      renderTables();
+    }
+
+    // Որոշում է սեղանի վիճակը՝ սպասում (օր/ժամ ընտրված չէ), զբաղված, փոքր, ընտրված կամ ազատ
+    function getTableState(table) {
       const guests = Number(guestsInput.value) || 0;
 
-      if (!date || !time) return 'waiting';
-      if (isTableBusy(table.number, date, time)) return 'busy';
+      if (availability !== 'ready') return 'waiting';
+      if (busyTables.includes(table.number)) return 'busy';
       if (guests > table.seats) return 'small';
       if (selectedTable === table.number) return 'selected';
       return 'free';
@@ -813,7 +1020,7 @@
     // Նկարում է 10 սեղանները՝ ազատը կանաչ, զբաղվածը կարմիր, ընտրվածը կապույտ
     function renderTables() {
       // Եթե ընտրված սեղանն այլևս հասանելի չէ (օրը, ժամը կամ հյուրերը փոխվել են), ընտրությունը չեղարկում ենք
-      if (selectedTable !== null) {
+      if (selectedTable !== null && availability === 'ready') {
         const state = getTableState(findTable(selectedTable));
         if (state !== 'selected') selectedTable = null;
       }
@@ -852,6 +1059,10 @@
       // Հուշում սեղանների տակ
       if (!dateInput.value || !timeSelect.value) {
         tablesHint.textContent = 'Նախ ընտրեք օրը և ժամը, որ տեսնեք ազատ սեղանները։';
+      } else if (availability === 'loading') {
+        tablesHint.textContent = 'Ստուգում ենք ազատ սեղանները…';
+      } else if (availability === 'error') {
+        tablesHint.textContent = 'Չհաջողվեց ստուգել ազատ սեղանները։ Փոխեք օրը կամ ժամը, որ նորից փորձենք։';
       } else if (selectedTable !== null) {
         tablesHint.textContent = 'Ընտրված է սեղան ' + selectedTable + '։';
       } else {
@@ -859,7 +1070,8 @@
       }
     }
 
-    // Ստուգում է ձևի տվյալները։ Վերադարձնում է սխալի տեքստը կամ դատարկ տող, եթե ամեն ինչ ճիշտ է
+    // Ստուգում է ձևի տվյալները։ Վերադարձնում է սխալի տեքստը կամ դատարկ տող, եթե ամեն ինչ ճիշտ է։
+    // Նույն ստուգումները կրկնվում են սերվերում, ուստի այստեղ դրանք միայն արագ հուշման համար են
     function validateForm() {
       const name = nameInput.value.trim();
       const phone = phoneInput.value.trim();
@@ -867,31 +1079,50 @@
       const time = timeSelect.value;
       const guests = Number(guestsInput.value);
       const phoneDigits = phone.replace(/\D/g, '');
+      // Ադմինիստրատորը կարող է փոխել նաև արդեն անցած ամրագրումը
+      const allowPast = Boolean(editing) && isAdmin();
 
       if (name.length < 2) return 'Գրեք ձեր անունը։';
       if (!/^[+0-9\s()-]+$/.test(phone) || phoneDigits.length < 8 || phoneDigits.length > 15) {
         return 'Գրեք ճիշտ հեռախոսահամար (օրինակ՝ +374 91 123456)։';
       }
       if (!date) return 'Ընտրեք օրը։';
-      if (date < todayString()) return 'Չի կարելի ամրագրել անցած օրվա համար։';
+      if (!allowPast && date < todayString()) return 'Չի կարելի ամրագրել անցած օրվա համար։';
       if (!time) return 'Ընտրեք ժամը։';
-      if (date === todayString()) {
+      if (!allowPast && date === todayString()) {
         const now = new Date();
         const nowTime = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
         if (time <= nowTime) return 'Այս ժամն արդեն անցել է, ընտրեք ավելի ուշ ժամ։';
       }
       if (!Number.isInteger(guests) || guests < 1 || guests > 8) return 'Հյուրերի քանակը պետք է լինի 1-ից 8։';
+      if (availability !== 'ready') return 'Սպասեք, մինչև ստուգենք ազատ սեղանները։';
       if (selectedTable === null) return 'Ընտրեք ազատ սեղան։';
       if (guests > findTable(selectedTable).seats) return 'Այս սեղանը փոքր է ձեր խմբի համար։';
-      if (isTableBusy(selectedTable, date, time)) {
+      if (busyTables.includes(selectedTable)) {
         return 'Այս սեղանն արդեն ամրագրված է այդ օրը և ժամին։ Ընտրեք այլ սեղան։';
       }
       return '';
     }
 
-    // Ձևն ուղարկելիս ստուգում ենք տվյալները և ստեղծում նոր ամրագրում
-    form.addEventListener('submit', function (event) {
+    // Անունը և հեռախոսը լրացնում ենք պրոֆիլից (հյուրը կարող է դրանք փոխել)
+    function fillContactFromProfile(force) {
+      if (!currentUser) return;
+      if (force || !nameInput.value.trim()) {
+        nameInput.value = currentUser.firstName + ' ' + currentUser.lastName;
+      }
+      if (force || !phoneInput.value.trim()) {
+        phoneInput.value = currentUser.telephone;
+      }
+    }
+
+    // Ձևն ուղարկելիս ստուգում ենք տվյալները և ստեղծում նոր ամրագրում կամ պահպանում փոփոխությունը
+    form.addEventListener('submit', async function (event) {
       event.preventDefault(); // թույլ չենք տալիս, որ էջը վերաբեռնվի
+
+      if (!currentUser) {
+        formError.textContent = 'Ամրագրելու համար նախ մուտք գործեք։';
+        return;
+      }
 
       const error = validateForm();
       if (error) {
@@ -899,37 +1130,83 @@
         return;
       }
 
-      const booking = {
-        id: makeId(),
+      const payload = {
         name: nameInput.value.trim(),
         phone: phoneInput.value.trim(),
         date: dateInput.value,
         time: timeSelect.value,
         guests: Number(guestsInput.value),
-        table: selectedTable,
-        status: 'pending'
+        table: selectedTable
       };
 
-      bookings.push(booking);
-      saveBookings();
-      // Հիշում ենք հյուրի վերջին ամրագրումը, որ նրան ցույց տանք դրա կարգավիճակը
-      storageSet(LAST_BOOKING_KEY, booking.id);
+      submitBtn.disabled = true;
+      formError.textContent = '';
+      try {
+        if (editing) {
+          await api('PATCH', '/api/bookings/' + editing.id, payload);
+          stopEditing();
+        } else {
+          await api('POST', '/api/bookings', payload);
+          // Օրը, ժամը և քանակը թողնում ենք, իսկ անունն ու հեռախոսը վերադարձնում ենք պրոֆիլի տվյալներին
+          selectedTable = null;
+          fillContactFromProfile(true);
+        }
+      } catch (err) {
+        formError.textContent = err.message;
+        if (err.status === 401) await loadUser();
+      } finally {
+        submitBtn.disabled = false;
+      }
 
-      // Մաքրում ենք անունն ու հեռախոսը, իսկ օրը, ժամը և քանակը թողնում ենք
-      nameInput.value = '';
-      phoneInput.value = '';
-      selectedTable = null;
+      await refreshData();
+    });
+
+    // Ամրագրման փոփոխություն․ լրացնում ենք ձևը ամրագրման տվյալներով
+    function startEditing(booking) {
+      editing = booking;
+      nameInput.value = booking.name;
+      phoneInput.value = booking.phone;
+      dateInput.value = booking.date;
+      timeSelect.value = booking.time;
+      guestsInput.value = booking.guests;
+      selectedTable = booking.table;
+
+      // Ադմինիստրատորը կարող է ընտրել նաև անցած օր
+      dateInput.min = isAdmin() ? '' : todayString();
+
+      bookingTitle.textContent = 'Փոխել ամրագրումը';
+      submitBtn.textContent = 'Պահպանել փոփոխությունները';
+      cancelEditBtn.hidden = false;
+      editHint.hidden = isAdmin();
       formError.textContent = '';
 
-      renderAll();
-    });
+      loadAvailability();
+      bookingSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      nameInput.focus({ preventScroll: true });
+    }
+
+    // Դուրս ենք գալիս փոփոխման ռեժիմից և ձևը վերադարձնում նոր ամրագրման վիճակին
+    function stopEditing() {
+      editing = null;
+      selectedTable = null;
+      bookingTitle.textContent = 'Ամրագրել սեղան';
+      submitBtn.textContent = 'Ամրագրել';
+      cancelEditBtn.hidden = true;
+      editHint.hidden = true;
+      formError.textContent = '';
+      dateInput.min = todayString();
+      if (dateInput.value < todayString()) dateInput.value = todayString();
+      fillContactFromProfile(true);
+      loadAvailability();
+    }
+
+    cancelEditBtn.addEventListener('click', stopEditing);
 
     // Ցույց է տալիս հյուրին իր վերջին ամրագրման կարգավիճակը
     function renderGuestMessage() {
-      const lastId = storageGet(LAST_BOOKING_KEY);
-      const booking = bookings.find(function (b) { return b.id === lastId; });
+      const booking = latestBooking;
 
-      if (!booking) {
+      if (!currentUser || !booking) {
         guestMessage.hidden = true;
         return;
       }
@@ -962,7 +1239,7 @@
       return td;
     }
 
-    // Ստեղծում է գործողության կոճակ (Հաստատել, Մերժել, Ջնջել)
+    // Ստեղծում է գործողության կոճակ (Հաստատել, Մերժել, Փոխել, Չեղարկել, Ջնջել)
     function makeActionButton(text, className, disabled, onClick) {
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -973,18 +1250,29 @@
       return btn;
     }
 
-    // Նկարում է սրճարանի վահանակի աղյուսակը՝ ամրագրումները դասավորված ըստ ամսաթվի և ժամի
-    function renderDashboard() {
-      bookingsBody.textContent = '';
+    // Արդյոք ցուցակում որևէ ֆիլտր ընտրված է
+    function hasFilters(list) {
+      return Boolean(list.search.value.trim() || list.date.value || list.status.value);
+    }
 
-      const sorted = bookings.slice().sort(function (a, b) {
-        return (a.date + a.time).localeCompare(b.date + b.time) || a.table - b.table;
-      });
+    // Նկարում է ցուցակի աղյուսակը (ամրագրումները արդեն դասավորված են սերվերում)
+    function renderList(list) {
+      list.body.textContent = '';
 
-      sorted.forEach(function (b) {
+      list.items.forEach(function (b) {
         const row = document.createElement('tr');
 
-        addCell(row, 'Հաճախորդ', b.name);
+        // Ադմինիստրատորը տեսնում է նաև, թե որ հաշվից է արված ամրագրումը
+        const who = document.createElement('div');
+        who.textContent = b.name;
+        if (list.scope === 'all' && b.ownerEmail) {
+          const owner = document.createElement('span');
+          owner.className = 'owner';
+          owner.textContent = b.ownerEmail;
+          who.appendChild(owner);
+          who.title = 'Հաշիվ՝ ' + b.ownerEmail;
+        }
+        addCell(row, 'Հաճախորդ', who);
         addCell(row, 'Հեռախոս', b.phone).className = 'nowrap';
         addCell(row, 'Ամսաթիվ', formatDate(b.date)).className = 'nowrap';
         addCell(row, 'Ժամ', b.time);
@@ -998,99 +1286,168 @@
 
         const actions = document.createElement('div');
         actions.className = 'actions';
-        actions.append(
-          makeActionButton('Հաստատել', 'btn-confirm', b.status === 'confirmed', function () {
-            setStatus(b.id, 'confirmed');
-          }),
-          makeActionButton('Մերժել', 'btn-reject', b.status === 'rejected', function () {
-            setStatus(b.id, 'rejected');
-          }),
-          makeActionButton('Ջնջել', 'btn-delete', false, function () {
-            deleteBooking(b.id);
-          })
-        );
+        if (list.scope === 'all') {
+          // Ադմինիստրատորի գործողությունները՝ ցանկացած ամրագրման համար
+          actions.append(
+            makeActionButton('Հաստատել', 'btn-confirm', b.status === 'confirmed' || b.status === 'cancelled', function () {
+              setStatus(list, b, 'confirmed');
+            }),
+            makeActionButton('Մերժել', 'btn-reject', b.status === 'rejected' || b.status === 'cancelled', function () {
+              setStatus(list, b, 'rejected');
+            }),
+            makeActionButton('Փոխել', 'btn-edit', !b.canEdit, function () {
+              startEditing(b);
+            }),
+            makeActionButton('Ջնջել', 'btn-delete', false, function () {
+              deleteBooking(list, b);
+            })
+          );
+        } else {
+          // Օգտատիրոջ գործողությունները՝ միայն իր ամրագրումների համար
+          actions.append(
+            makeActionButton('Փոխել', 'btn-edit', !b.canEdit, function () {
+              startEditing(b);
+            }),
+            makeActionButton('Չեղարկել', 'btn-reject', !b.canCancel, function () {
+              cancelBooking(list, b);
+            })
+          );
+        }
         addCell(row, 'Գործողություններ', actions).className = 'actions-cell';
 
-        bookingsBody.appendChild(row);
+        list.body.appendChild(row);
       });
 
-      // Եթե ամրագրումներ չկան, աղյուսակի փոխարեն ցույց ենք տալիս «Ամրագրումներ դեռ չկան»
-      bookingsWrap.hidden = bookings.length === 0;
-      bookingsEmpty.hidden = bookings.length > 0;
+      // Եթե ամրագրումներ չկան, աղյուսակի փոխարեն ցույց ենք տալիս հաղորդագրություն
+      const filtered = hasFilters(list);
+      list.wrap.hidden = list.items.length === 0;
+      list.empty.hidden = list.items.length > 0;
+      list.empty.textContent = filtered ? 'Ըստ ընտրված ֆիլտրերի ամրագրումներ չգտնվեցին։' : list.emptyText;
 
       // Ամփոփում՝ քանի ամրագրում կա ամեն կարգավիճակով
-      const count = function (status) {
-        return bookings.filter(function (b) { return b.status === status; }).length;
-      };
-      statsEl.textContent = 'Ընդամենը՝ ' + bookings.length +
-        ' · Սպասում է՝ ' + count('pending') +
-        ' · Հաստատված՝ ' + count('confirmed') +
-        ' · Մերժված՝ ' + count('rejected');
+      const c = list.counts;
+      if (!c) {
+        list.stats.textContent = '';
+        return;
+      }
+      list.stats.textContent = 'Ընդամենը՝ ' + c.total +
+        ' · Սպասում է՝ ' + c.pending +
+        ' · Հաստատված՝ ' + c.confirmed +
+        ' · Մերժված՝ ' + c.rejected +
+        ' · Չեղարկված՝ ' + c.cancelled +
+        (filtered ? ' · Գտնվել է՝ ' + list.items.length : '');
     }
 
-    // Փոխում է ամրագրման կարգավիճակը (հաստատված կամ մերժված)
-    function setStatus(id, status) {
-      const booking = bookings.find(function (b) { return b.id === id; });
-      if (!booking) return;
+    // Սերվերից բեռնում է ցուցակը՝ ընտրված որոնմամբ և ֆիլտրերով
+    async function loadList(list) {
+      const allowed = list.scope === 'all' ? isAdmin() : Boolean(currentUser);
+      const requestId = ++list.request;
 
-      // Մերժվածը նորից հաստատելուց առաջ ստուգում ենք, որ սեղանն այդ ընթացքում ուրիշը չի զբաղեցրել
-      if (status === 'confirmed' && isTableBusy(booking.table, booking.date, booking.time, booking.id)) {
-        dashboardError.textContent = 'Չի կարելի հաստատել. սեղան ' + booking.table +
-          '-ն այդ ժամին արդեն ամրագրված է ուրիշի կողմից։';
+      if (!allowed) {
+        list.items = [];
+        list.counts = null;
+        if (list.scope === 'mine') latestBooking = null;
+        renderList(list);
         return;
       }
 
-      dashboardError.textContent = '';
-      booking.status = status;
-      saveBookings();
-      renderAll();
+      const params = new URLSearchParams({ scope: list.scope });
+      const search = list.search.value.trim();
+      if (search) params.set('q', search);
+      if (list.date.value) params.set('date', list.date.value);
+      if (list.status.value) params.set('status', list.status.value);
+
+      try {
+        const data = await api('GET', '/api/bookings?' + params.toString());
+        if (requestId !== list.request) return; // արդեն ավելի նոր հարցում կա
+        list.items = data.bookings;
+        list.counts = data.counts;
+        if (list.scope === 'mine') latestBooking = data.latest;
+      } catch (err) {
+        if (requestId !== list.request) return;
+        list.error.textContent = err.message;
+        if (err.status === 401 || err.status === 403) await loadUser();
+        return;
+      }
+      renderList(list);
     }
 
-    // Ջնջում է ամրագրումը՝ նախապես հարցնելով հաստատում
-    function deleteBooking(id) {
-      const booking = bookings.find(function (b) { return b.id === id; });
-      if (!booking) return;
+    // Կատարում է գործողությունը, ցույց է տալիս սխալը (եթե կա) և թարմացնում տվյալները
+    async function runAction(list, action) {
+      list.error.textContent = '';
+      try {
+        await action();
+      } catch (err) {
+        list.error.textContent = err.message;
+        if (err.status === 401 || err.status === 403) await loadUser();
+      }
+      await refreshData();
+    }
 
+    // Հաստատել կամ մերժել (միայն ադմինիստրատոր)
+    function setStatus(list, booking, status) {
+      runAction(list, function () {
+        return api('POST', '/api/bookings/' + booking.id + '/status', { status: status });
+      });
+    }
+
+    // Չեղարկում է ամրագրումը՝ նախապես հարցնելով հաստատում
+    function cancelBooking(list, booking) {
+      const ok = confirm('Չեղարկե՞լ ամրագրումը (սեղան ' + booking.table + ', ' +
+        formatDate(booking.date) + ' ' + booking.time + ')։');
+      if (!ok) return;
+
+      if (editing && editing.id === booking.id) stopEditing();
+      runAction(list, function () {
+        return api('POST', '/api/bookings/' + booking.id + '/cancel');
+      });
+    }
+
+    // Ջնջում է ամրագրումը՝ նախապես հարցնելով հաստատում (միայն ադմինիստրատոր)
+    function deleteBooking(list, booking) {
       const ok = confirm('Ջնջե՞լ ' + booking.name + '-ի ամրագրումը (սեղան ' + booking.table + ', ' +
         formatDate(booking.date) + ' ' + booking.time + ')։ Այս գործողությունը հնարավոր չէ հետարկել։');
       if (!ok) return;
 
-      bookings = bookings.filter(function (b) { return b.id !== id; });
-      saveBookings();
-      if (storageGet(LAST_BOOKING_KEY) === id) {
-        storageRemove(LAST_BOOKING_KEY);
-      }
-      dashboardError.textContent = '';
-      renderAll();
+      if (editing && editing.id === booking.id) stopEditing();
+      runAction(list, function () {
+        return api('DELETE', '/api/bookings/' + booking.id);
+      });
     }
 
     // Թարմացնում է էջի բոլոր դինամիկ մասերը
-    function renderAll() {
-      renderTables();
-      renderDashboard();
+    async function refreshData() {
+      await Promise.all([loadAvailability(), loadList(lists.mine), loadList(lists.all)]);
       renderGuestMessage();
     }
 
-    // Երբ փոխվում են օրը, ժամը կամ հյուրերի քանակը, նորից նկարում ենք սեղանները
-    dateInput.addEventListener('change', renderTables);
-    timeSelect.addEventListener('change', renderTables);
-    guestsInput.addEventListener('input', renderTables);
+    // Որոնման և ֆիլտրերի իրադարձությունները երկու ցուցակների համար
+    Object.values(lists).forEach(function (list) {
+      let timer = null;
 
-    // Եթե էջը բաց է մի քանի ներդիրում, մեկում կատարված փոփոխությունը երևում է մյուսներում էլ
-    window.addEventListener('storage', function (event) {
-      if (event.key === STORAGE_KEY || event.key === LAST_BOOKING_KEY) {
-        bookings = loadBookings();
-        renderAll();
-      }
+      // Որոնման դաշտում սպասում ենք, մինչև հյուրը մի պահ դադարի գրել
+      list.search.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(function () { loadList(list); }, 300);
+      });
+      list.date.addEventListener('change', function () { loadList(list); });
+      list.status.addEventListener('change', function () { loadList(list); });
+
+      list.clear.addEventListener('click', function () {
+        list.search.value = '';
+        list.date.value = '';
+        list.status.value = '';
+        loadList(list);
+      });
     });
 
-    // Էջի բացման պահին՝ լրացնում ենք ժամերը, թույլ չենք տալիս անցած օրեր և նկարում ենք ամեն ինչ
-    fillTimes();
-    dateInput.min = todayString();
-    dateInput.value = todayString();
-    renderAll();
+    // Երբ փոխվում են օրը կամ ժամը, սերվերից նորից ստուգում ենք ազատ սեղանները,
+    // իսկ հյուրերի քանակը փոխելիս բավական է նորից նկարել սեղանները
+    dateInput.addEventListener('change', loadAvailability);
+    timeSelect.addEventListener('change', loadAvailability);
+    guestsInput.addEventListener('input', renderTables);
 
-    // ================= Վերևի մասը՝ մուտք գործած է օգտատերը, թե ոչ =================
+    // ================= Վերևի մասը և իրավունքները՝ մուտք գործած է օգտատերը, թե ոչ =================
 
     // Անվան և ազգանվան առաջին տառերը (օրինակ՝ Անի Մկրտչյան → «ԱՄ»)
     function getInitials(firstName, lastName) {
@@ -1099,41 +1456,70 @@
       return (first + last).toLocaleUpperCase('hy');
     }
 
-    // Սերվերից (GET /api/me) իմանում ենք օգտատիրոջ վիճակը և ցույց տալիս
-    // կա՛մ «Մուտք»/«Գրանցվել» հղումները, կա՛մ պրոֆիլի կլոր պատկերակը
-    function updateAuthHeader() {
+    // Սերվերից (GET /api/me) իմանում ենք օգտատիրոջ վիճակը և դերը, ապա ցույց տալիս
+    // կա՛մ «Մուտք»/«Գրանցվել» հղումները, կա՛մ պրոֆիլի կլոր պատկերակը։
+    // Բաժինները թաքցնելը միայն հարմարության համար է․ իրական ստուգումը կատարում է սերվերը
+    async function loadUser() {
       const authLinks = document.getElementById('auth-links');
       const avatar = document.getElementById('avatar');
 
-      fetch('/api/me', { credentials: 'same-origin', cache: 'no-store' })
-        .then(function (response) {
-          return response.ok ? response.json() : { loggedIn: false };
-        })
-        .then(function (data) {
-          if (data.loggedIn && data.user) {
-            const fullName = data.user.firstName + ' ' + data.user.lastName;
-            avatar.textContent = getInitials(data.user.firstName, data.user.lastName);
-            avatar.title = fullName;
-            avatar.setAttribute('aria-label', 'Իմ պրոֆիլը՝ ' + fullName);
-            avatar.hidden = false;
-            authLinks.hidden = true;
-          } else {
-            avatar.hidden = true;
-            authLinks.hidden = false;
-          }
-        })
-        .catch(function () {
-          // Սերվերի հետ կապ չկա․ թողնում ենք «Մուտք» և «Գրանցվել» հղումները
-          avatar.hidden = true;
-          authLinks.hidden = false;
-        });
+      try {
+        const data = await api('GET', '/api/me');
+        currentUser = data.loggedIn && data.user ? data.user : null;
+      } catch (e) {
+        // Սերվերի հետ կապ չկա․ թողնում ենք «Մուտք» և «Գրանցվել» հղումները
+        currentUser = null;
+      }
+
+      if (currentUser) {
+        const fullName = currentUser.firstName + ' ' + currentUser.lastName;
+        avatar.textContent = getInitials(currentUser.firstName, currentUser.lastName);
+        avatar.title = fullName + (isAdmin() ? ' (ադմինիստրատոր)' : '');
+        avatar.setAttribute('aria-label', 'Իմ պրոֆիլը՝ ' + fullName);
+        avatar.hidden = false;
+        authLinks.hidden = true;
+      } else {
+        avatar.hidden = true;
+        authLinks.hidden = false;
+      }
+
+      loginNotice.hidden = Boolean(currentUser);
+      lists.mine.section.hidden = !currentUser;
+      lists.all.section.hidden = !isAdmin();
+
+      if (!currentUser && editing) stopEditing();
+      fillContactFromProfile(false);
     }
 
-    updateAuthHeader();
+    // Էջի բացման պահին՝ լրացնում ենք ժամերը, թույլ չենք տալիս անցած օրեր և բեռնում ենք ամեն ինչ
+    async function init() {
+      await loadUser();
+      await refreshData();
+    }
+
+    // Պրոֆիլի «Իմ ամրագրումները» հղումով գալիս (/#my-bookings) բաժինը դեռ թաքցված էր,
+    // ուստի տվյալները բեռնելուց հետո ինքներս ենք ոլորում դեպի այն
+    async function openFromLink() {
+      await init();
+      const target = location.hash === '#my-bookings' ? lists.mine.section : null;
+      if (target && !target.hidden) target.scrollIntoView();
+    }
+
+    fillTimes();
+    dateInput.min = todayString();
+    dateInput.value = todayString();
+    renderTables();
+    openFromLink();
 
     // «Հետ» կոճակով վերադառնալիս (օր.՝ դուրս գալուց հետո) նորից ստուգում ենք վիճակը
     window.addEventListener('pageshow', function (event) {
-      if (event.persisted) updateAuthHeader();
+      if (event.persisted) init();
+    });
+
+    // Երբ հյուրը վերադառնում է այս ներդիրին, թարմացնում ենք տվյալները
+    // (օր.՝ ադմինիստրատորը այլ ներդիրում հաստատել է ամրագրումը)
+    window.addEventListener('focus', function () {
+      if (!document.hidden) init();
     });
   </script>
 </body>

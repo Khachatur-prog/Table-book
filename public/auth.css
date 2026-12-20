@@ -197,3 +197,14 @@ body.dark .field input {
     margin-top: 24px;
   }
 }
+
+/* Պրոֆիլից «Իմ ամրագրումները» հղումը */
+.profile-links {
+  margin: 0 0 16px;
+}
+
+.profile-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
