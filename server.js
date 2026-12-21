@@ -101,7 +101,8 @@ function guardedPage(file, allowed, redirectTo) {
   return function (req, res) {
     res.set('Cache-Control', 'no-store');
     const user = access.currentUser(req);
-    if (!user) return res.redirect('/login');
+    // Մուտքից հետո օգտատերը կվերադառնա հենց այս էջը
+    if (!user) return res.redirect('/login?next=' + encodeURIComponent(req.path));
     if (!allowed(user)) return res.redirect(redirectTo);
     res.sendFile(path.join(PUBLIC_DIR, file));
   };
