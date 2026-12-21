@@ -281,7 +281,7 @@
     const empty = $('b-empty');
     empty.hidden = data.bookings.length > 0;
     empty.replaceChildren(h('div', { class: 'empty', style: { border: 'none' } },
-      h('span', { class: 'ornament', text: '✦' }),
+      TB.art.ornament(),
       h('p', { text: p.has('q') || p.has('date') || p.has('status') ? 'Ըստ ընտրված ֆիլտրերի ամրագրումներ չգտնվեցին։' : 'Ամրագրումներ դեռ չկան։' })));
 
     const c = data.counts;
@@ -334,7 +334,7 @@
 
     if (!state.restaurants.length) {
       list.appendChild(h('div', { class: 'empty', style: { gridColumn: '1 / -1' } },
-        h('span', { class: 'ornament', text: '✦' }),
+        TB.art.ornament(),
         h('h3', { text: state.admin ? 'Ռեստորաններ դեռ չկան' : 'Ձեզ դեռ ռեստորան չի նշանակվել' }),
         h('p', { text: state.admin ? 'Ավելացրեք առաջին ռեստորանը։' : 'Դիմեք ադմինիստրատորին։' })));
       return;
@@ -611,7 +611,7 @@
       $('r-filter').value = String(id);
     }
     if (!id) {
-      panel.replaceChildren(h('div', { class: 'empty' }, h('span', { class: 'ornament', text: '✦' }), h('p', { text: 'Ռեստորաններ չկան։' })));
+      panel.replaceChildren(h('div', { class: 'empty' }, TB.art.ornament(), h('p', { text: 'Ռեստորաններ չկան։' })));
       return;
     }
 

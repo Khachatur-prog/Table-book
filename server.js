@@ -123,7 +123,13 @@ app.use(function (req, res, next) {
 });
 
 // Մնացած ֆայլերը (ոճեր, սկրիպտներ, նկարներ) public/ թղթապանակից
-app.use(express.static(PUBLIC_DIR, { index: false }));
+app.use(express.static(PUBLIC_DIR, {
+  index: false,
+  // Ոճերն ու սկրիպտները բրաուզերը ամեն անգամ ստուգում է (304), որ թարմացումից հետո հինը չմնա
+  setHeaders: function (res, filePath) {
+    if (/\.(css|js)$/i.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+  }
+}));
 
 // Սխալների մշակում․ console-ում գրում ենք միայն սխալի տեսակը, ոչ թե հարցման տվյալները
 app.use(function (err, req, res, next) {

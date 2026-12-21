@@ -393,7 +393,7 @@
     } catch (err) {
       $('main').replaceChildren(h('div', { class: 'container page' },
         h('div', { class: 'empty' },
-          h('span', { class: 'ornament', text: '✦' }),
+          TB.art.ornament(),
           h('h3', { text: 'Ռեստորանը չի գտնվել' }),
           h('p', { text: err.status === 404 ? 'Հնարավոր է՝ այն այլևս ամրագրումներ չի ընդունում։' : err.message }),
           h('a', { class: 'btn btn-sm', href: '/#restaurants', text: 'Բոլոր ռեստորանները' }))));

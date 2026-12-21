@@ -28,7 +28,7 @@
         <g class="orbit"><circle cx="380" cy="10" r="4"/></g>
       </svg>
 
-      <div class="container">
+      <div class="container hero-grid">
         <div class="hero-content">
           <span class="eyebrow fade-up" style="--delay: 0.05s">Fine dining · Հայաստան</span>
           <h1 class="display" id="hero-title">Սեղանը, որը <em>սպասում է</em> ձեզ</h1>
@@ -46,9 +46,35 @@
             <div><strong id="stat-tables">—</strong><span>Սեղան</span></div>
           </div>
         </div>
+
+        <!-- Ցուցափեղկ՝ սրահի սխեմայի և ամրագրման «տոմսի» օրինակ (միայն դեկոր) -->
+        <div class="hero-show" id="hero-show" aria-hidden="true">
+          <div class="show-plan">
+            <div class="show-head">
+              <span class="show-live">Գլխավոր դահլիճ</span>
+              <div class="show-legend">
+                <span><i style="background: var(--free)"></i>Ազատ</span>
+                <span><i style="background: var(--busy)"></i>Զբաղված</span>
+                <span><i style="background: var(--gold)"></i>Ձերը</span>
+              </div>
+            </div>
+            <div id="show-plan-svg"></div>
+          </div>
+          <div class="show-chip"><span class="show-float" data-art="french"></span><span><b>3</b> ազատ սեղան այս երեկո</span></div>
+          <div class="show-ticket">
+            <span class="tk-eyebrow">Ամրագրված է</span>
+            <strong>Ձեր սեղանը</strong>
+            <div class="tk-row"><span>Ուրբաթ, 20:00</span><span>4 հյուր</span></div>
+            <div class="tk-cut"></div>
+            <div class="tk-foot"><span>Սեղան B2</span><span class="tk-ok" id="tk-ok">Հաստատված</span></div>
+          </div>
+        </div>
       </div>
       <span class="scroll-cue" aria-hidden="true"></span>
     </section>
+
+    <!-- Ռեստորանների անունների ժապավեն -->
+    <div class="marquee" id="marquee" aria-hidden="true" hidden><div class="marquee-track" id="marquee-track"></div></div>
 
     <!-- ================= Ինչպես է աշխատում ================= -->
     <section class="section alt" id="how">
@@ -173,6 +199,7 @@
   <footer id="site-footer"></footer>
 
   <script src="/js/core.js"></script>
+  <script src="/js/art.js"></script>
   <script src="/js/home.js"></script>
 </body>
 </html>

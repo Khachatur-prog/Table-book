@@ -201,7 +201,7 @@
     el.grid.replaceChildren();
     if (list.length === 0) {
       el.grid.appendChild(h('div', { class: 'empty', style: { gridColumn: '1 / -1' } },
-        h('span', { class: 'ornament', text: '✦' }),
+        TB.art.ornament(),
         h('h3', { text: 'Ոչինչ չգտնվեց' }),
         h('p', { text: 'Փորձեք փոխել կամ մաքրել ֆիլտրերը։' }),
         h('button', { type: 'button', class: 'btn btn-sm', text: 'Մաքրել ֆիլտրերը', onClick: resetAll })));
@@ -249,6 +249,117 @@
     TB.countUp($('stat-restaurants'), all.length);
     TB.countUp($('stat-cities'), cities.size);
     TB.countUp($('stat-tables'), tables);
+    fillMarquee(all);
+  }
+
+  // ---------- Ձևավորում ----------
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs) {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+    return node;
+  }
+
+  // Hero-ի սրահի մանրակերտը (դեկորատիվ)
+  function buildShowcase() {
+    const box = $('show-plan-svg');
+    if (!box) return;
+    const svg = svgEl('svg', { viewBox: '0 0 320 210' });
+    const grid = svgEl('g', { class: 'grid' });
+    for (let x = 20; x < 320; x += 20) grid.appendChild(svgEl('line', { x1: x, y1: 0, x2: x, y2: 210 }));
+    for (let y = 20; y < 210; y += 20) grid.appendChild(svgEl('line', { x1: 0, y1: y, x2: 320, y2: y }));
+    svg.appendChild(grid);
+
+    // [պիտակ, ձև, x, y, վիճակ]
+    const tables = [
+      ['A1', 'round', 52, 46, ''], ['A2', 'round', 122, 46, 'busy'], ['A3', 'round', 192, 46, ''],
+      ['C1', 'rect', 276, 70, ''], ['B1', 'square', 66, 130, 'busy'], ['B2', 'square', 150, 130, 'sel'],
+      ['D1', 'round', 236, 162, ''], ['D2', 'round', 40, 186, '']
+    ];
+    tables.forEach(function (t, i) {
+      const x = t[2];
+      const y = t[3];
+      const chairs = t[1] === 'rect'
+        ? [[-24, -22], [-24, 0], [-24, 22], [24, -22], [24, 0], [24, 22]]
+        : [[0, -25], [0, 25], [-25, 0], [25, 0]];
+      chairs.forEach(function (c) {
+        const ch = svgEl('circle', { class: 'chair', cx: x + c[0], cy: y + c[1], r: 3.4 });
+        ch.style.setProperty('--i', i);
+        svg.appendChild(ch);
+      });
+      const cls = 't' + (t[4] ? ' ' + t[4] : '');
+      const shape = t[1] === 'round'
+        ? svgEl('circle', { class: cls, cx: x, cy: y, r: 16 })
+        : t[1] === 'square'
+          ? svgEl('rect', { class: cls, x: x - 17, y: y - 17, width: 34, height: 34, rx: 6 })
+          : svgEl('rect', { class: cls, x: x - 15, y: y - 36, width: 30, height: 72, rx: 7 });
+      shape.style.setProperty('--i', i);
+      svg.appendChild(shape);
+      const label = svgEl('text', { class: 'lbl' + (t[4] === 'sel' ? ' on-gold' : ''), x: x, y: y });
+      label.textContent = t[0];
+      label.style.setProperty('--i', i);
+      svg.appendChild(label);
+    });
+    box.appendChild(svg);
+    $('tk-ok').prepend(TB.icon('check'));
+
+    // Փոքր parallax՝ մկնիկի շարժմանը համապատասխան
+    const show = $('hero-show');
+    const hero = show.closest('.hero');
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frame = 0;
+    hero.addEventListener('pointermove', function (e) {
+      if (frame) return;
+      frame = requestAnimationFrame(function () {
+        frame = 0;
+        const r = hero.getBoundingClientRect();
+        show.style.setProperty('--px', ((e.clientX - r.left) / r.width - 0.5).toFixed(3));
+        show.style.setProperty('--py', ((e.clientY - r.top) / r.height - 0.5).toFixed(3));
+      });
+    });
+    hero.addEventListener('pointerleave', function () {
+      show.style.setProperty('--px', 0);
+      show.style.setProperty('--py', 0);
+    });
+  }
+
+  // Ռեստորանների անունների անվերջ ժապավեն
+  function fillMarquee(all) {
+    const box = $('marquee');
+    const track = $('marquee-track');
+    if (!box || track.childElementCount || all.length < 3) return;
+    const items = all.map(function (r) {
+      return h('a', { class: 'marquee-item', href: '/restaurants/' + r.id, tabindex: '-1' },
+        r.name, h('small', { text: r.cuisine || r.city || '' }));
+    });
+    // Երկու անգամ՝ անընդհատ պտույտի համար
+    items.concat(items.map(function (n) { return n.cloneNode(true); })).forEach(function (n) { track.appendChild(n); });
+    track.style.animationDuration = Math.max(30, all.length * 6) + 's';
+    box.hidden = false;
+  }
+
+  // Քարտերի եռաչափ թեքում և լույսի փայլ
+  function enableTilt() {
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches ||
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    el.grid.addEventListener('pointermove', function (e) {
+      const card = e.target.closest('.r-card');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      const y = (e.clientY - r.top) / r.height;
+      card.style.setProperty('--ry', ((x - 0.5) * 7).toFixed(2) + 'deg');
+      card.style.setProperty('--rx', ((0.5 - y) * 7).toFixed(2) + 'deg');
+      card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+      card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+    });
+    el.grid.addEventListener('pointerout', function (e) {
+      const card = e.target.closest('.r-card');
+      if (!card || card.contains(e.relatedTarget)) return;
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+    });
   }
 
   // ---------- Իրադարձություններ ----------
@@ -309,6 +420,8 @@
   // ---------- Մեկնարկ ----------
   async function init() {
     TB.splitWords($('hero-title'));
+    buildShowcase();
+    enableTilt();
     buildStaticFilters();
     renderFeatures();
     const urlParams = readUrl();

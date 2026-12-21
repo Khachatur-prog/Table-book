@@ -70,7 +70,7 @@
     list.replaceChildren();
     if (!data.bookings.length) {
       list.appendChild(h('div', { class: 'empty' },
-        h('span', { class: 'ornament', text: '✦' }),
+        TB.art.ornament(),
         h('h3', { text: hasFilters() ? 'Ոչինչ չգտնվեց' : 'Դեռ ամրագրումներ չունեք' }),
         h('p', { text: hasFilters() ? 'Փորձեք փոխել ֆիլտրերը։' : 'Ընտրեք ռեստորան և ամրագրեք ձեր առաջին սեղանը։' }),
         hasFilters() ? null : h('a', { class: 'btn btn-gold btn-sm', href: '/#restaurants', text: 'Դիտել ռեստորանները' })));

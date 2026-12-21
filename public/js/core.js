@@ -462,6 +462,9 @@
     const box = h('div', { class: className || 'r-cover' });
     if (restaurant.image) {
       box.appendChild(h('img', { src: restaurant.image, alt: restaurant.name, loading: 'lazy', decoding: 'async' }));
+    } else if (window.TB.art) {
+      // Լուսանկարի փոխարեն՝ խոհանոցին համապատասխան ոսկե նկարազարդում
+      box.appendChild(TB.art.cover(restaurant));
     } else {
       const letter = Array.from(restaurant.name || '?')[0].toLocaleUpperCase('hy');
       box.appendChild(h('div', { class: 'monogram', 'aria-hidden': 'true' }, h('span', { text: letter })));
